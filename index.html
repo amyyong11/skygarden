@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e0c8c4">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Amy Yong · Sky Garden</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
@@ -15,7 +18,8 @@
 :root{color-scheme:light;--ink:#3a2c44;--soft:#6c5a72;--glass:rgba(255,247,244,.72);--line:rgba(255,255,255,.75);--accent:#d0607a;--accent2:#f19a6e}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;color:var(--ink);font:16px/1.6 Nunito,system-ui,sans-serif;overflow:hidden;background:linear-gradient(#a9b0d8,#f3cbd6 55%,#ffdcc4)}
+html{background:#dcc5c9}
+body{margin:0;color:var(--ink);font:16px/1.6 Nunito,system-ui,sans-serif;overflow:hidden;background:#dcc5c9 linear-gradient(#e0c8c4,#dcc5c9)}
 h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
@@ -25,7 +29,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <body>
 
 <style>
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.4s}
+#cv{position:fixed;top:0;left:0;background:#dcc5c9;width:100vw;height:100vh;height:100lvh;display:block;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.4s}
 #cv.on{opacity:1}#cv.drag{cursor:grabbing}#cv.hov{cursor:pointer}
 #labels{position:fixed;inset:0;pointer-events:none}
 .lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font-family:"Cormorant Garamond",serif;font-size:19px;font-weight:600;padding:2px 15px;min-height:32px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);border:1px solid var(--line);box-shadow:0 6px 20px rgba(90,60,110,.18);pointer-events:auto;transition:background .3s,color .3s,opacity .4s}
@@ -36,7 +40,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="labels"></div>
 
 <style>
-.nav{position:fixed;z-index:20;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(3vw,14px);pointer-events:none}
+.nav{position:fixed;z-index:20;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:calc(14px + env(safe-area-inset-top)) max(3vw,14px,env(safe-area-inset-right)) 14px max(3vw,14px,env(safe-area-inset-left));pointer-events:none}
 .nav>*{pointer-events:auto}
 .brand{font-family:"Cormorant Garamond",serif;font-size:28px;font-weight:600;margin-right:auto;color:#fff;text-shadow:0 2px 14px rgba(120,80,130,.6)}
 .brand i{font-weight:500}
@@ -69,17 +73,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .next button{min-height:44px;border:1px solid var(--accent);background:rgba(255,255,255,.4);border-radius:999px;padding:0 16px;font-weight:700;color:var(--accent)}
 .meta{font-size:13px;color:var(--soft);margin:0 0 4px}.kicker.sub{margin:18px 0 8px}.lnk{display:inline-flex;align-items:center;min-height:36px;margin-top:6px;color:var(--accent);font-weight:700;text-decoration:none}.lnk:hover{text-decoration:underline}.links{display:flex;flex-wrap:wrap;gap:4px 18px}.tags.big{margin:0 0 14px}.tags.big span{font-size:14px;background:rgba(208,96,122,.12);color:var(--accent)}.seeds .wide{grid-column:1/-1}.proj article .tags{margin-top:8px}
 .sample{font-size:13px;color:var(--soft);opacity:.85;margin-top:16px}
-.ctl{position:fixed;z-index:16;right:max(3vw,16px);bottom:24px;display:flex;flex-direction:row-reverse;align-items:center;gap:12px;transition:bottom .45s}
+.ctl{position:fixed;z-index:16;right:max(3vw,16px,env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:row-reverse;align-items:center;gap:12px;transition:bottom .45s}
 .pad{position:relative;width:128px;height:128px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),rgba(255,247,244,.6));backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(90,60,110,.2);touch-action:none;cursor:grab}
 .pad i{position:absolute;inset:22%;border-radius:50%;border:1.5px dashed rgba(208,96,122,.35)}
 .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:linear-gradient(140deg,#f6b0c2,var(--accent));box-shadow:0 6px 16px rgba(208,96,122,.45),inset 0 2px 6px rgba(255,255,255,.6);transition:transform .18s;pointer-events:none}
 .pad.on .knob{transition:none}.pad.on{cursor:grabbing}
 @media(max-width:1180px){.hint{display:none}}
-@media(max-width:700px){.pad{width:112px;height:112px}.knob{width:48px;height:48px;margin:-24px}body.card-open .ctl{bottom:calc(42vh + 22px)}}
+@media(max-width:700px){.pad{width:112px;height:112px}.knob{width:48px;height:48px;margin:-24px}body.card-open .ctl{bottom:calc(42vh + 22px + env(safe-area-inset-bottom))}}
 .hint{position:fixed;z-index:10;right:calc(max(3vw,16px) + 144px);bottom:40px;font-size:14px;background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);padding:8px 16px;border-radius:999px;color:var(--soft)}
-@media(max-width:700px){.card{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:42vh;padding:22px;border-radius:26px}.hint{display:none}}
+@media(max-width:700px){.card{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));max-height:42vh;padding:22px;border-radius:26px}.hint{display:none}}
 </style>
-<section class="card" id="card" aria-live="polite"><div class="kicker">Hello, traveller</div><h2>Welcome to Amy's sky garden.</h2><p>Growing the islands…</p></section>
+<section class="card away" id="card" aria-live="polite"><div class="kicker">Hello, traveller</div><h2>Welcome to Amy's sky garden.</h2><p>Growing the islands…</p></section>
 <div class="hint">Pad to fly · Space/Shift to climb or dive · drag the sky to look around</div>
 <div class="ctl" aria-label="Flight controls"><div class="pad" id="pad" role="application" aria-label="Flight pad: push to fly"><i></i><div class="knob" id="knob"></div></div></div>
 
@@ -249,10 +253,10 @@ function view(s,yo=yawOff,po=pitchOff,t=0){const c=anchor(s),ph=W/Hh<.8,d=(Math.
   const sh=ph?V(0,-d*.1,0):right.multiplyScalar(W>700?-d*Math.min(.24,(Math.min(410,W*.4)+40)/W*.55):0);return{pos:pos.add(sh),tgt:c.add(sh)}}
 const perch=s=>V(s.p[0]+s.w*.12,s.g.position.y+s.h*.5+(s.low?-6:1.5),s.p[2]+3);
 const camPos=V(0,0,0),camTgt=V(0,0,0),mothPos=V(0,0,0),tmp=V(0,0,0),pv=V(0,0,0);
-function size(){W=innerWidth;Hh=innerHeight;R3.setSize(W,Hh,false);cam.aspect=W/Hh;cam.updateProjectionMatrix()}
-addEventListener('resize',size);size();
+function size(){W=cv.clientWidth||innerWidth;Hh=cv.clientHeight||innerHeight;R3.setSize(W,Hh,false);cam.aspect=W/Hh;cam.updateProjectionMatrix()}
+addEventListener('resize',size);if(window.visualViewport)visualViewport.addEventListener('resize',size);size();
 
-function fly(i){if(flying)return;if(i===cur&&!roam){show(i);return}roam=null;steer=null;
+function fly(i){if(flying)return;closeUp=false;if(i===cur&&!roam){show(i);return}roam=null;steer=null;
   const a=mothPos.clone(),b=perch(S[i]),lift=Math.max(a.y,b.y)+6;cur=i;history.replaceState(null,'','#'+S[i].id);
   if(reduce){yawOff=pitchOff=0;const v=view(S[i]);camPos.copy(v.pos);camTgt.copy(v.tgt);mothPos.copy(b);show(i);return}
   const D=a.distanceTo(b),side=V(0,0,0).crossVectors(V(0,0,0).subVectors(b,a),V(0,1,0)).normalize().multiplyScalar(D*.11),sg=Math.random()<.5?1:-1;
@@ -300,10 +304,10 @@ function readInput(){if(padV.on){inp.x=padV.x;inp.y=padV.y}else{inp.x=(keys.has(
   alt=altBtn||((keys.has(' ')?1:0)-(keys.has('shift')?1:0))}
 // free flight: drag anywhere to steer the firefly
 let roam=null,steer=null;const aim=new T.Object3D();
-function startRoam(){const tc=V(camTgt.x-camPos.x,0,camTgt.z-camPos.z);roam={yaw:Math.atan2(-tc.x,-tc.z),drive:0,az:Math.atan2(camPos.x-mothPos.x,camPos.z-mothPos.z),speed:0,vy:0,rate:0,from:mothPos.clone(),away:false};card.classList.add('away')}
+function startRoam(){closeUp=false;const tc=V(camTgt.x-camPos.x,0,camTgt.z-camPos.z);roam={yaw:Math.atan2(-tc.x,-tc.z),drive:0,az:Math.atan2(camPos.x-mothPos.x,camPos.z-mothPos.z),speed:0,vy:0,rate:0,from:mothPos.clone(),away:false};card.classList.add('away')}
 function arrive(i){roam=null;steer=null;if(down)down.done=true;cur=i;history.replaceState(null,'','#'+S[i].id);show(i)}
 card.addEventListener('click',e=>{if(e.target.closest('.x'))card.classList.add('away')});
-const syncCard=()=>document.body.classList.toggle('card-open',!card.classList.contains('away'));new MutationObserver(syncCard).observe(card,{attributes:true,attributeFilter:['class']});syncCard();
+const syncCard=()=>{const open=!card.classList.contains('away');document.body.classList.toggle('card-open',open);if(open&&started)closeUp=false};new MutationObserver(syncCard).observe(card,{attributes:true,attributeFilter:['class']});syncCard();
 addEventListener('keydown',e=>{if(e.key==='Escape')card.classList.add('away')});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const i=S.findIndex(s=>s.id===g.dataset.go);if(i>-1)fly(i)});
 addEventListener('keydown',e=>{if(e.key==='ArrowRight')fly((cur+1)%S.length);if(e.key==='ArrowLeft')fly((cur+S.length-1)%S.length)});
@@ -311,7 +315,7 @@ addEventListener('hashchange',()=>{const i=S.findIndex(s=>'#'+s.id===location.ha
 
 // loop
 {const v=view(S[cur]);camPos.copy(v.pos).add(reduce?V(0,0,0):V(-50,55,170));camTgt.copy(v.tgt);mothPos.copy(perch(S[cur]))}
-let last=performance.now(),started=false,introEnd=0,bank=0;
+let last=performance.now(),started=false,introEnd=0,bank=0,closeUp=true;
 function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Math.min(.05,(now-last)/1000);last=now;const t=reduce?0:now/1000;
   fallMats.forEach(m=>m.uniforms.time.value=now/1000);
   cards.forEach(c=>{c.g.position.y=c.base+(reduce?0:Math.sin(t*.42+c.ph)*.7);c.g.rotation.y=Math.atan2(camPos.x-c.g.position.x,camPos.z-c.g.position.z)});
@@ -346,9 +350,12 @@ function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Mat
     camTgt.lerp(pv.copy(mothPos).addScaledVector(fw,fp?8:0).add(V(0,2,0)),ea(3.5));
     moth.lookAt(pv.copy(mothPos).add(fw).add(V(0,r.vy*.03,0)));moth.rotateZ(bank*2.4);
     if(!r.away&&mothPos.distanceTo(r.from)>28)r.away=true;if(r.away)for(let i=0;i<S.length;i++)if(mothPos.distanceTo(S[i].g.position)<13){arrive(i);break}}
-  else{bank*=Math.exp(-dt*3);const v=view(s,yawOff,pitchOff,t),a=reduce?1:1-Math.exp(-dt*(now<introEnd?.9:2.6));camPos.lerp(v.pos,a);camTgt.lerp(v.tgt,a);
+  else{bank*=Math.exp(-dt*3);const v=view(s,yawOff,pitchOff,t),a=reduce?1:1-Math.exp(-dt*(now<introEnd?.9:2.6));
+    // on load: frame the deer up close (same viewing angle, much nearer) until the visitor opens a panel or flies
+    if(closeUp){const pc0=perch(s),cd=v.pos.clone().sub(v.tgt).setY(0).normalize();v.pos.copy(pc0).addScaledVector(cd,10*zoom).add(V(0,1.2,0));v.tgt.copy(pc0).add(V(0,1,0))}
+    camPos.lerp(v.pos,a);camTgt.lerp(v.tgt,a);
     const pc=perch(s);pc.x+=Math.sin(t*.7)*2;pc.y+=Math.sin(t*1.1)*1;pc.z+=Math.cos(t*.7)*2;
-    mothPos.lerp(pc,1-Math.exp(-dt*3));aim.position.copy(mothPos);aim.lookAt(camPos.x,mothPos.y+(camPos.y-mothPos.y)*.3,camPos.z);moth.quaternion.slerp(aim.quaternion,1-Math.exp(-dt*2.5))}
+    mothPos.lerp(pc,1-Math.exp(-dt*3));aim.position.copy(mothPos);aim.lookAt(camPos.x,mothPos.y+(camPos.y-mothPos.y)*(closeUp?1:.3),camPos.z);moth.quaternion.slerp(aim.quaternion,1-Math.exp(-dt*2.5))}
   moth.position.copy(mothPos).y+=flying?Math.sin(now/260)*.25:0;const moving=flying||(roam&&roam.speed>3);moth.userData.gl.material.opacity=deerParts?(moving?0:.14):(moving?.5:1);const fl=moving?Math.sin(now/38)*.85:Math.sin(now/170)*.55+.15;wings.forEach(([w,sg])=>w.rotation.z=sg*fl);if(deerParts){let eff=.72,dive=0;const cyc=(now/1000)%2.8,burst=cyc<.95?1:0;
     if(flying){const u=Math.max(0,Math.min(1,(now-flying.t0)/flying.T));eff=u<.22?1:u>.8?.85:burst*.8}
     else if(roam){const mg=roam.drive,tg=mg>.12?26*mg:0,acc=Math.max(0,tg-roam.speed)/26,climb=Math.max(0,roam.vy)/15;dive=Math.max(0,-roam.vy)/15;
@@ -362,7 +369,7 @@ function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Mat
   syncClouds(dt);R3.render(scene,cam);
   S.forEach(s2=>{const p=V(s2.p[0],s2.g.position.y+s2.h*.5+8,s2.p[2]).project(cam),vis=p.z<1&&Math.abs(p.x)<1.05&&p.y<.95&&p.y>-1&&!flying;
     s2.lbl.classList.toggle('off',!vis);if(vis)s2.lbl.style.transform=`translate(${(p.x+1)/2*W}px,${(1-p.y)/2*Hh}px) translate(-50%,-100%)`})}
-mgr.onLoad=()=>{started=true;last=performance.now();introEnd=last+2600;cv.classList.add('on');show(cur)};
+mgr.onLoad=()=>{started=true;last=performance.now();introEnd=last+2600;cv.classList.add('on');show(cur);card.classList.add('away')};
 requestAnimationFrame(frame);
 }
 }
