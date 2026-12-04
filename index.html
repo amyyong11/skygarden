@@ -17,9 +17,9 @@
    LAYOUT: canvas fills the screen, glass nav pill top, glass card docks right (bottom sheet on phones) */
 :root{color-scheme:light;--ink:#3a2c44;--soft:#6c5a72;--glass:rgba(255,247,244,.72);--line:rgba(255,255,255,.75);--accent:#d0607a;--accent2:#f19a6e}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html{height:100%;overscroll-behavior:none}
 html{background:#dcc5c9}
-body{margin:0;color:var(--ink);font:16px/1.6 Nunito,system-ui,sans-serif;overflow:hidden;background:#dcc5c9 linear-gradient(#e0c8c4,#dcc5c9)}
+body{margin:0;color:var(--ink);font:16px/1.6 Nunito,system-ui,sans-serif;min-height:calc(100lvh + 80px);overflow-x:hidden;background:#dcc5c9 linear-gradient(#e0c8c4,#dcc5c9)}
 h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
@@ -32,12 +32,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 #cv{position:fixed;top:0;left:0;background:#dcc5c9;width:100vw;height:100vh;height:100lvh;display:block;touch-action:none;cursor:grab;opacity:0;transition:opacity 1.4s}
 #cv.on{opacity:1}#cv.drag{cursor:grabbing}#cv.hov{cursor:pointer}
 #labels{position:fixed;inset:0;pointer-events:none}
+/* blends the sky into Safari's status bar tint (theme-color) so the top edge has no seam */
+#topfade{position:fixed;top:0;left:0;right:0;height:90px;pointer-events:none;z-index:1;background:linear-gradient(#e0c8c4,rgba(224,200,196,.6) 35%,rgba(224,200,196,0))}
 .lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font-family:"Cormorant Garamond",serif;font-size:19px;font-weight:600;padding:2px 15px;min-height:32px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);border:1px solid var(--line);box-shadow:0 6px 20px rgba(90,60,110,.18);pointer-events:auto;transition:background .3s,color .3s,opacity .4s}
 .lbl:hover,.lbl[aria-current=true]{background:var(--accent);color:#fff;border-color:transparent}
 .lbl.off{opacity:0;pointer-events:none}
 </style>
 <canvas id="cv" aria-label="3D sky garden. Drag to look around, click an island to fly there."></canvas>
 <div id="labels"></div>
+<div id="topfade" aria-hidden="true"></div>
 
 <style>
 .nav{position:fixed;z-index:20;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:calc(14px + env(safe-area-inset-top)) max(3vw,14px,env(safe-area-inset-right)) 14px max(3vw,14px,env(safe-area-inset-left));pointer-events:none}
@@ -352,7 +355,7 @@ function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Mat
     if(!r.away&&mothPos.distanceTo(r.from)>28)r.away=true;if(r.away)for(let i=0;i<S.length;i++)if(mothPos.distanceTo(S[i].g.position)<13){arrive(i);break}}
   else{bank*=Math.exp(-dt*3);const v=view(s,yawOff,pitchOff,t),a=reduce?1:1-Math.exp(-dt*(now<introEnd?.9:2.6));
     // on load: frame the deer up close (same viewing angle, much nearer) until the visitor opens a panel or flies
-    if(closeUp){const pc0=perch(s),cd=v.pos.clone().sub(v.tgt).setY(0).normalize();v.pos.copy(pc0).addScaledVector(cd,10*zoom).add(V(0,1.2,0));v.tgt.copy(pc0).add(V(0,1,0))}
+    if(closeUp){const pc0=mothPos.clone(),cd=v.pos.clone().sub(v.tgt).setY(0).normalize();v.pos.copy(pc0).addScaledVector(cd,(W/Hh<.8?17:11)*zoom).add(V(0,1.2,0));v.tgt.copy(pc0).add(V(0,1,0))}
     camPos.lerp(v.pos,a);camTgt.lerp(v.tgt,a);
     const pc=perch(s);pc.x+=Math.sin(t*.7)*2;pc.y+=Math.sin(t*1.1)*1;pc.z+=Math.cos(t*.7)*2;
     mothPos.lerp(pc,1-Math.exp(-dt*3));aim.position.copy(mothPos);aim.lookAt(camPos.x,mothPos.y+(camPos.y-mothPos.y)*(closeUp?1:.3),camPos.z);moth.quaternion.slerp(aim.quaternion,1-Math.exp(-dt*2.5))}
