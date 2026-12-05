@@ -47,6 +47,7 @@ Search for these names:
 | Colours and fonts | `:root{` near the top |
 | Panel styles (left side on desktop, bottom sheet on phones) | `.card{` |
 | Flight pad | `.ctl{` and `.pad{` (styles), `// flight controls` (logic) |
+| Controls tips pill (text, close ×, reopen ?) | `class="tips"` (markup and script) and `.tips{` (styles) |
 | Deer size | `4.2/Math.max(sz.x` (bigger number = bigger deer) |
 | Deer lighting | `HemisphereLight('#fff4f8'` |
 | Wing flapping and gliding | `wingFl` |
@@ -74,6 +75,7 @@ Each section in `const S=[...]` has `p:[x, y, z]`, its position in the sky. Its 
 - **Drag the sky** (mouse or one finger): look around. Two fingers or right-drag work too.
 - **Scroll or pinch**: zoom.
 - **Tap a light or a tab**: fly there with the cinematic camera.
+- **Tips**: the controls tips pill can be closed with ×; the round **?** button brings it back. The choice is remembered on that device.
 
 ## Deploying
 

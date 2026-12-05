@@ -82,13 +82,24 @@ button{font:inherit;color:inherit;cursor:pointer}
 .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:linear-gradient(140deg,#f6b0c2,var(--accent));box-shadow:0 6px 16px rgba(208,96,122,.45),inset 0 2px 6px rgba(255,255,255,.6);transition:transform .18s;pointer-events:none}
 .pad.on .knob{transition:none}.pad.on{cursor:grabbing}
 .alts{display:flex;flex-direction:column;gap:10px}.alts button{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(90,60,110,.18);color:var(--accent);touch-action:none;user-select:none;-webkit-user-select:none}.alts button.on{background:var(--accent);color:#fff}.alts svg{width:20px;height:20px}
-@media(max-width:1180px){.hint{display:none}}
 @media(max-width:700px){.pad{width:112px;height:112px}.knob{width:48px;height:48px;margin:-24px}body.card-open .ctl{bottom:calc(42vh + 22px + env(safe-area-inset-bottom))}}
-.hint{position:fixed;z-index:10;right:calc(max(3vw,16px) + 204px);bottom:40px;font-size:14px;background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);padding:8px 16px;border-radius:999px;color:var(--soft)}
-@media(max-width:700px){.card{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));max-height:42vh;padding:22px;border-radius:26px}.hint{display:none}}
+/* controls tips: closable pill, reopened with the round ? button; sits left of the flight controls, or above them on narrower screens */
+.tips{position:fixed;z-index:10;right:calc(max(3vw,16px) + 204px);bottom:40px;display:flex;justify-content:flex-end;max-width:calc(100vw - max(3vw,16px) - 220px)}
+.hint{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.4;background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);padding:5px 5px 5px 16px;border-radius:22px;color:var(--soft)}
+.hint button,.help{display:grid;place-items:center;flex:none;padding:0;border-radius:50%;color:var(--soft)}
+.hint button{width:30px;height:30px;border:0;background:rgba(255,255,255,.5)}.hint button:hover{color:var(--accent)}.hint svg{width:14px;height:14px}
+.help{width:40px;height:40px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(90,60,110,.15);font-weight:800;font-size:17px}.help:hover{color:var(--accent)}
+.tips.closed .hint,.tips:not(.closed) .help{display:none}
+@media(max-width:1180px){.tips{right:max(3vw,16px,env(safe-area-inset-right));left:max(3vw,16px);max-width:none;bottom:calc(24px + 128px + 14px + env(safe-area-inset-bottom));transition:bottom .45s}}
+@media(max-width:700px){.tips{bottom:calc(24px + 112px + 14px + env(safe-area-inset-bottom))}body.card-open .tips{bottom:calc(42vh + 22px + 112px + 14px + env(safe-area-inset-bottom))}}
+@media(max-width:700px){.card{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));max-height:42vh;padding:22px;border-radius:26px}}
 </style>
 <section class="card away" id="card" aria-live="polite"><div class="kicker">Hello, traveller</div><h2>Welcome to Amy's sky garden.</h2><p>Growing the islands…</p></section>
-<div class="hint">Pad to fly · Space/Shift to climb or dive · dive into the clouds to land, then walk or run · drag the sky to look around</div>
+<div class="tips" id="tips"><div class="hint" id="hint"><span>Pad to fly · Space/Shift to climb or dive · dive into the clouds to land, then walk or run · drag the sky to look around</span><button type="button" id="hintX" aria-label="Close controls tips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="help" id="help" aria-label="Show controls tips" aria-controls="hint">?</button></div>
+<script>{const t=document.getElementById('tips'),k='sg-tips';let saved=null;try{saved=localStorage.getItem(k)}catch(e){}
+ const set=(open,focus)=>{t.classList.toggle('closed',!open);try{localStorage.setItem(k,open?'on':'off')}catch(e){}if(focus)document.getElementById(open?'hintX':'help').focus()};
+ t.classList.toggle('closed',saved?saved==='off':innerWidth<=700); // first visit: open, except on phones
+ document.getElementById('hintX').addEventListener('click',()=>set(false,true));document.getElementById('help').addEventListener('click',()=>set(true,true))}</script>
 <div class="ctl" aria-label="Flight controls"><div class="pad" id="pad" role="application" aria-label="Flight pad: push to fly"><i></i><div class="knob" id="knob"></div></div><div class="alts"><button type="button" data-alt="1" aria-label="Climb (hold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-alt="-1" aria-label="Dive or land on the clouds (hold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -133,7 +144,7 @@ const ART={top:{w:126,h:130,falls:[]},vine:{w:192,h:234,falls:[[144,82,9,.35]]},
  big:{w:469,h:306,falls:[[79,96,10,.35],[154,91,10,.35],[279,91,13,.35]]},meadow:{w:656,h:319,falls:[]},vine2:{w:477,h:582,falls:[[345,188,40,.35]]},hillL:{w:838,h:215,falls:[]}};
 const K=.13;
 const S=[
- {id:'home',name:'Hello',tab:'Home',p:[0,0,0],yaw:.12},
+ {id:'home',name:'Hello',tab:'Home',p:[0,0,0],yaw:.12,nolbl:true},
  {id:'about',name:'About me',tab:'About',p:[140,40,-150],yaw:-.1},
  {id:'experience',name:'Experience',tab:'Experience',p:[300,10,-70],yaw:.08},
  {id:'projects',name:'Projects',tab:'Projects',p:[460,34,-230],yaw:-.12},
@@ -144,7 +155,7 @@ const DECO=[['top',-90,40,-170,.9,1],['center',-160,8,-270,.8,0],['top',112,58,-
  ['top',98,-4,-150,.45,0],['center',-70,58,-110,.4,1],['big',-300,30,-480,.9,0],['top',640,60,-420,.8,1],['vine',330,-10,-520,.9,0],['center',90,40,-520,.9,1],['hillL',-60,-22,40,1,0]];
 
 S.forEach(s=>{tabs.insertAdjacentHTML('beforeend',`<button data-go="${s.id}">${s.tab}</button>`);
-  const b=document.createElement('button');b.className='lbl off';b.dataset.go=s.id;b.textContent=s.name;labels.appendChild(b);s.lbl=b});
+  const b=document.createElement('button');b.className='lbl off';b.dataset.go=s.id;b.textContent=s.name;if(!s.nolbl)labels.appendChild(b);s.lbl=b}); // nolbl: no floating name over that light (it still has its tab)
 let cur=Math.max(0,S.findIndex(s=>'#'+s.id===location.hash)),flying=null;
 const show=i=>{const s=S[i],p=S[(i+S.length-1)%S.length],n=S[(i+1)%S.length];
   card.innerHTML='<button class="x" aria-label="Close panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>'+pages[s.id]+`<div class="next"><button data-go="${p.id}">← ${p.tab}</button><button data-go="${n.id}">${n.tab} →</button></div>`;
