@@ -190,7 +190,9 @@ const tint=(h,lit)=>{const sh=[.78,.69,.76],wh=[1,.96,.95],pe=[1,.87,.80],k=Math
  S.forEach(s=>{for(let i=0;i<14;i++)addPuff(s.p[0]+(r()-.5)*50,-42+r()*8,s.p[2]+(r()-.5)*40,14+r()*14,tint(.8,.6),.9)});
  for(let i=0;i<90;i++)addPuff(-150+r()*1080,-10+r()*55,-220+r()*240,9+r()*14,tint(.85,.6),.28,1.5+r()*2.5)}
 // landing on clouds: FLOOR is the deer's height when standing on the cloud sea; cushion puffs gather round its hooves
-const FLOOR=-40.5,SURF=-42.8,CR=9,cush=[];let landA=0,poof=-1e4;
+const FLOOR=-40.5,SURF=-42.8,CR=9,cush=[];
+// folded wings when standing: [roll in toward the body, sweep, tilt back, span (feathers tucked shorter)]; tucked close, angled up and back over the rump
+const FOLD=[.4,.25,-.8,.78];let landA=0,poof=-1e4;
 {const r=rng(21);for(let i=0;i<28;i++){const c={p:V(0,-999,0),s:0,s0:3.5+r()*5.5,t:tint(.85+r()*.15,.5+r()*.4),a:0,rot:(r()-.5)*.6,drift:0};clouds.push(c);cush.push(c)}}
 const onCloud=p=>p.x>-410&&p.x<1120&&p.z>-750&&p.z<210;
 function updCush(now,yaw){if(landA<.02){cush.forEach(c=>{c.a=0;c.p.y=-999});return}const pop=1+.7*Math.exp(-(now-poof)/320);
@@ -240,18 +242,24 @@ const moth=new T.Group(),wings=[];{const wg=new T.PlaneGeometry(2.8,2.2);wg.tran
  const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:'#fff0c8',fog:false}));gl.scale.set(4.5,4.5,4.5);moth.add(gl);moth.userData.gl=gl;
  moth.scale.setScalar(.9);moth.renderOrder=4;scene.add(moth)}
 // flying deer rider (the firefly stays as a fallback if the model can't load)
-const deer=new T.Group();deer.visible=false;moth.add(deer);let deerParts=null,legSweep=0,wingFl=.7,wingPh=0,walkPh=0;const legs=[];
+const deer=new T.Group();deer.visible=false;moth.add(deer);let deerParts=null,legSweep=0,wingFl=.7,wingPh=0,wingBig=.72,wingHv=1,walkPh=0,wsS=null;const legs=[];
 scene.add(new T.HemisphereLight('#fff4f8','#d9b8cc',.72));{const dl=new T.DirectionalLight('#ffe8d2',.55);dl.position.set(-.5,.8,.6);scene.add(dl)}
-if(T.GLTFLoader)new T.GLTFLoader(mgr).load('assets/deer.json',g=>{const m=g.scene,done=new Set();
+if(T.GLTFLoader)new T.GLTFLoader(mgr).load('assets/deer.glb',g=>{const m=g.scene,done=new Set();
   m.traverse(o=>{if(!o.isMesh)return;const mt=o.material;if(done.has(mt))return;done.add(mt);if(mt.color)mt.color.convertLinearToSRGB();if(mt.emissive)mt.emissive.convertLinearToSRGB()});
   [['FrontLeftLeg','FrontLeftHoof'],['FrontRightLeg','FrontRightHoof'],['BackLeftLeg','BackLeftHoof'],['BackRightLeg','BackRightHoof']].forEach(([l,h],i)=>{const L=m.getObjectByName(l),Hf=m.getObjectByName(h);if(!L||!L.geometry)return;
     L.geometry.computeBoundingBox();const bb=L.geometry.boundingBox,hip=V((bb.min.x+bb.max.x)/2,bb.max.y,(bb.min.z+bb.max.z)/2).add(L.position),pv=new T.Group();pv.position.copy(hip);L.parent.add(pv);
     [L,Hf].forEach(o=>{if(o){pv.add(o);o.position.sub(hip)}});legs.push({pv,front:i<2,ph:i*1.3,wo:[0,3.14,3.14,0][i],go:[0,.5,3.14,3.64][i]})});
   const box=new T.Box3().setFromObject(m),c=box.getCenter(V(0,0,0)),sz=box.getSize(V(0,0,0));m.position.sub(c);deer.add(m);deer.scale.setScalar(4.2/Math.max(sz.x,sz.y,sz.z)/moth.scale.x);
-  deerParts={wl:m.getObjectByName('Wing_Left'),wr:m.getObjectByName('Wing_Right')};deer.visible=true;
+  deerParts={wl:m.getObjectByName('Wing_Left'),wr:m.getObjectByName('Wing_Right')};
+  ['wl','wr'].forEach(k=>{const o=deerParts[k];if(!o||!o.geometry)return;const ga=o.geometry.attributes;o.userData.bp=ga.position.array.slice();o.userData.bn=ga.normal?ga.normal.array.slice():null;o.geometry.computeBoundingBox();o.userData.H=o.geometry.boundingBox.max.y||1});deer.visible=true;
   wings.forEach(([w])=>w.visible=false);moth.userData.body.visible=false;moth.userData.gl.scale.setScalar(5)},undefined,()=>{});
 const sparks=[];for(let i=0;i<50;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:'#fff2cc',opacity:0}));sp.scale.setScalar(1.2);scene.add(sp);sparks.push({sp,b:-9})}
 let sparkI=0;
+
+// flexible wings: curl a wing along its span by angle b at the tip (none at the root), easing in with (height/span)^2
+function bendWing(o,b){const u=o&&o.userData;if(!u||!u.bp||Math.abs(b-(u.lb||0))<.002)return;u.lb=b;const P=o.geometry.attributes.position,Nn=o.geometry.attributes.normal,bp=u.bp,bn=u.bn,p=P.array,n=Nn&&Nn.array;
+  for(let i=0;i<p.length;i+=3){const t=Math.max(0,bp[i+1])/u.H,an=b*t*t,c=Math.cos(an),sn=Math.sin(an);p[i]=bp[i]*c-bp[i+1]*sn;p[i+1]=bp[i]*sn+bp[i+1]*c;if(n&&bn){n[i]=bn[i]*c-bn[i+1]*sn;n[i+1]=bn[i]*sn+bn[i+1]*c}}
+  P.needsUpdate=true;if(Nn)Nn.needsUpdate=true}
 
 // pollen
 const PN=650,pp=new Float32Array(PN*3);{const r=rng(3);for(let i=0;i<PN;i++){pp[i*3]=-150+r()*1080;pp[i*3+1]=-30+r()*95;pp[i*3+2]=-200+r()*260}}
@@ -377,13 +385,28 @@ function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Mat
     const pc=perch(s);pc.x+=Math.sin(t*.7)*2;pc.y+=Math.sin(t*1.1)*1;pc.z+=Math.cos(t*.7)*2;
     mothPos.lerp(pc,1-Math.exp(-dt*3));aim.position.copy(mothPos);aim.lookAt(camPos.x,mothPos.y+(camPos.y-mothPos.y)*(closeUp?1:.3),camPos.z);moth.quaternion.slerp(aim.quaternion,1-Math.exp(-dt*2.5))}
   const gnd=!!(roam&&roam.ground),rs=roam?roam.speed:0,rn=landA*Math.min(1,Math.max(0,(rs-8)/6));landA+=((gnd?1:0)-landA)*(1-Math.exp(-dt*(gnd?7:4)));updCush(now,roam?roam.yaw:0);
-  moth.position.copy(mothPos).y+=flying?Math.sin(now/260)*.25:0;const moving=flying||(roam&&roam.speed>3);moth.userData.gl.material.opacity=deerParts?(moving?0:.14):(moving?.5:1);const fl=moving?Math.sin(now/38)*.85:Math.sin(now/170)*.55+.15;wings.forEach(([w,sg])=>w.rotation.z=sg*fl);if(deerParts){let eff=.72,dive=0;const cyc=(now/1000)%2.8,burst=cyc<.95?1:0;
+  moth.position.copy(mothPos).y+=flying?Math.sin(now/260)*.25:0;const moving=flying||(roam&&roam.speed>3);moth.userData.gl.material.opacity=deerParts?(moving?0:.14):(moving?.5:1);const fl=moving?Math.sin(now/38)*.85:Math.sin(now/170)*.55+.15;wings.forEach(([w,sg])=>w.rotation.z=sg*fl);if(deerParts){let eff=.72,dive=0;const burst=Math.sqrt(Math.max(0,Math.sin(now*.00224)));
     if(flying){const u=Math.max(0,Math.min(1,(now-flying.t0)/flying.T));eff=u<.22?1:u>.8?.85:burst*.8}
     else if(roam){const mg=roam.drive,tg=mg>.12?26*mg:0,acc=Math.max(0,tg-roam.speed)/26,climb=Math.max(0,roam.vy)/15;dive=Math.max(0,-roam.vy)/15;
       eff=roam.speed<4&&tg<1?.72:Math.min(1,acc*2.2+climb+(tg>1?burst*.7:0))*(1-dive*.8);if(gnd)eff=0}
-    wingFl+=(eff-wingFl)*(1-Math.exp(-dt*5));wingPh+=(5.5+7*wingFl)*dt;
-    const sw=Math.sin(wingPh+.45*Math.sin(wingPh)),big=moving?1:.72,flapA=(.92*big)*sw-(.72*big),glideA=-1+.05*Math.sin(now/420)+dive*.75,
-    af=glideA+(flapA-glideA)*Math.min(1,wingFl*1.25),a=af+(-.2+.05*Math.sin(now/900)-.22*rn*Math.abs(Math.sin(walkPh))-af)*landA;if(deerParts.wl)deerParts.wl.rotation.z=-a;if(deerParts.wr)deerParts.wr.rotation.z=a;deer.rotation.x=(moving?.12:Math.sin(now/700)*.04)*(1-landA);const sp=flying?1:roam&&!gnd?Math.min(1,roam.speed/26):0,wk=landA*Math.min(1,rs/2.5);walkPh+=(rs*1.15*(1-rn/landA||0)+(6+rs*.45)*(rn/landA||0))*dt;legSweep+=(sp-legSweep)*(1-Math.exp(-dt*2.2));legs.forEach(l=>{l.pv.rotation.x=(legSweep*(l.front?.6:1.25)+Math.sin(now/420+l.ph)*.12*(1-legSweep)+Math.sin(now/140+l.ph)*.04*legSweep)*(1-landA)+Math.sin(walkPh+l.wo)*.5*(wk-rn)+Math.sin(walkPh+l.go)*.9*rn});deer.position.y=(moving?0:Math.sin(now/520)*.12)*(1-landA)+Math.abs(Math.sin(walkPh))*.08*(wk-rn)+Math.max(0,Math.sin(walkPh-.6))*.5*rn;deer.rotation.x+=Math.sin(walkPh+.9)*.13*rn}
+    wingFl+=(eff-wingFl)*(1-Math.exp(-dt*2.5));wingHv+=((moving?0:1)-wingHv)*(1-Math.exp(-dt*3));
+    wingPh+=((5+3*wingFl)*(1-wingHv)+13*wingHv)*dt; // beat speed: ~0.8-1.3 beats/s in flight, ~2 beats/s while hovering
+    // pegasus-style wings (cartoon pony feel): a lighter, quicker flap held high while hovering; slow, deep full flaps when flying, mostly
+    // above the horizon; spread flat out to glide; swept back to dive; folded flat against the flanks when standing on a cloud.
+    // A slightly longer downstroke (~59% of the beat, smooth phase warp) with a little forward sweep and leading-edge twist.
+    wingBig+=((moving?1:.72)-wingBig)*(1-Math.exp(-dt*2));
+    const ph=wingPh%6.2832,th=ph-.3*(1-Math.cos(ph)),st=Math.cos(th),sn=Math.sin(th),fw=Math.min(1,wingFl*1.25),hv=wingHv,
+    flapF=-.75+1.1*st,flapH=-.8+.62*st,flapA=flapF+(flapH-flapF)*hv,
+    glideA=-1.42+.04*Math.sin(now/420)+.03*Math.sin(now/1300)+dive*1.05,
+    af=glideA+(flapA-glideA)*fw,a=af+(FOLD[0]-.2*rn*Math.abs(Math.sin(walkPh))-af)*landA,
+    sweep=((.16*sn-.03)*fw*(1-hv*.6)-.04*(1-fw)-.35*dive)*(1-landA)+FOLD[1]*landA,
+    twist=(.18*sn*fw*(1-hv*.7)+.03*Math.sin(now/650)*(1-fw))*(1-landA)+(FOLD[2]+.2*rn*Math.abs(Math.sin(walkPh)))*landA;
+    // the wings follow those targets through a loose, springy joint (a little lag and overshoot), and bend so the tips trail the stroke
+    const tg=[a,sweep,twist];if(!wsS)wsS={x:tg.slice(),v:[0,0,0]};{const n=Math.ceil(dt*240),h=dt/n;for(let k=0;k<n;k++)for(let j=0;j<3;j++){wsS.v[j]+=(1100*(tg[j]-wsS.x[j])-26*wsS.v[j])*h;wsS.x[j]+=wsS.v[j]*h}}
+    const[sa,ss,stw]=wsS.x,flex=Math.max(-.6,Math.min(.6,wsS.v[0]*.08));if(deerParts.wl)deerParts.wl.rotation.set(stw,ss,-sa);if(deerParts.wr)deerParts.wr.rotation.set(stw,-ss,sa);
+    {const k=1-(1-FOLD[3])*landA;if(deerParts.wl)deerParts.wl.scale.y=k;if(deerParts.wr)deerParts.wr.scale.y=k}
+    bendWing(deerParts.wl,flex);bendWing(deerParts.wr,-flex);
+    deer.rotation.x=(moving?.12:Math.sin(now/700)*.04)*(1-landA)+.035*Math.sin(th-.5)*fw*(1-wingHv*.8)*(1-landA);const sp=flying?1:roam&&!gnd?Math.min(1,roam.speed/26):0,wk=landA*Math.min(1,rs/2.5);walkPh+=(rs*1.15*(1-rn/landA||0)+(6+rs*.45)*(rn/landA||0))*dt;legSweep+=(sp-legSweep)*(1-Math.exp(-dt*2.2));legs.forEach(l=>{l.pv.rotation.x=(legSweep*(l.front?.6:1.25)+Math.sin(now/420+l.ph)*.12*(1-legSweep)+Math.sin(now/140+l.ph)*.04*legSweep)*(1-landA)+Math.sin(walkPh+l.wo)*.5*(wk-rn)+Math.sin(walkPh+l.go)*.9*rn});deer.position.y=((moving?0:Math.sin(now/520)*.12)-.13*Math.cos(th-.7)*fw*wingBig*(1-wingHv*.8))*(1-landA)+Math.abs(Math.sin(walkPh))*.08*(wk-rn)+Math.max(0,Math.sin(walkPh-.6))*.5*rn;deer.rotation.x+=Math.sin(walkPh+.9)*.13*rn}
   sparks.forEach(p=>{p.sp.material.opacity=Math.max(0,1-(now-p.b)/1300);p.sp.position.y-=dt*1.5});
   for(let i=0;i<PN;i++){pp[i*3+1]+=dt*.6;pp[i*3]+=Math.sin(t*.5+i)*dt*.4;if(pp[i*3+1]>65)pp[i*3+1]=-30}pgeo.attributes.position.needsUpdate=true;
   cam.position.copy(camPos);cam.lookAt(camTgt);if(bank)cam.rotateZ(-bank);sky.position.copy(camPos);

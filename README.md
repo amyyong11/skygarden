@@ -28,11 +28,12 @@ You need an internet connection the first time, because three.js and the fonts l
 ```
 index.html            the whole site: styles, markup, and the 3D scene script
 assets/backdrop.jpg   painted sky (islands removed), wrapped around the scene
-assets/deer.json      the flying deer model, as glTF JSON with its data embedded
-assets/deer-original.glb  the original .glb model you supplied (not used by the page)
+assets/deer.glb       the flying deer model the page loads (cute chibi flying deer)
+assets/deer.json      the previous deer model, as glTF JSON (not used by the page)
+assets/deer-original.glb  the first .glb model you supplied (not used by the page)
 ```
 
-To load the original `.glb` instead, change `load('assets/deer.json'` to `load('assets/deer-original.glb'` in `index.html`. It's the same model in a different file format.
+To swap the deer model, replace `assets/deer.glb` or change `load('assets/deer.glb'` in `index.html`. The animation looks for parts named `Wing_Left`, `Wing_Right`, `FrontLeftLeg`/`FrontLeftHoof` (and the other three legs), so a new model needs those names for its wings and legs to move.
 
 ## Where to change things in `index.html`
 
@@ -49,11 +50,14 @@ Search for these names:
 | Deer size | `4.2/Math.max(sz.x` (bigger number = bigger deer) |
 | Deer lighting | `HemisphereLight('#fff4f8'` |
 | Wing flapping and gliding | `wingFl` |
+| Wing poses and beat speed (hover flutter, flight flaps, glide, fold) | `wingHv` and `// pegasus-style wings` |
+| Wing looseness (spring stiffness 1100, damping 26) and tip bend (`wsS.v[0]*.08`) | `// the wings follow` and `function bendWing` |
 | Leg sweep when flying | `legSweep` |
 | Free-flight speed, turning and climbing | `else if(roam){` |
 | Camera shots during a section-to-section flight | `const SHOTS=` |
 | Cloud sea density and colours | `addPuff(` and `const tint=` |
 | Landing on clouds: standing height, cloud surface, landable area | `const FLOOR=` and `const onCloud=` |
+| Folded wing pose when standing on a cloud | `const FOLD=` |
 | Running speed on a cloud | `top=gd?20:26` |
 | Walk-to-run switch speeds (8 → 14) | `rn=landA*` |
 | Gallop leg timing | `go:[` |
