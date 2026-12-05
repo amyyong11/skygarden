@@ -81,14 +81,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pad i{position:absolute;inset:22%;border-radius:50%;border:1.5px dashed rgba(208,96,122,.35)}
 .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:linear-gradient(140deg,#f6b0c2,var(--accent));box-shadow:0 6px 16px rgba(208,96,122,.45),inset 0 2px 6px rgba(255,255,255,.6);transition:transform .18s;pointer-events:none}
 .pad.on .knob{transition:none}.pad.on{cursor:grabbing}
+.alts{display:flex;flex-direction:column;gap:10px}.alts button{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(90,60,110,.18);color:var(--accent);touch-action:none;user-select:none;-webkit-user-select:none}.alts button.on{background:var(--accent);color:#fff}.alts svg{width:20px;height:20px}
 @media(max-width:1180px){.hint{display:none}}
 @media(max-width:700px){.pad{width:112px;height:112px}.knob{width:48px;height:48px;margin:-24px}body.card-open .ctl{bottom:calc(42vh + 22px + env(safe-area-inset-bottom))}}
-.hint{position:fixed;z-index:10;right:calc(max(3vw,16px) + 144px);bottom:40px;font-size:14px;background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);padding:8px 16px;border-radius:999px;color:var(--soft)}
+.hint{position:fixed;z-index:10;right:calc(max(3vw,16px) + 204px);bottom:40px;font-size:14px;background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);padding:8px 16px;border-radius:999px;color:var(--soft)}
 @media(max-width:700px){.card{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));max-height:42vh;padding:22px;border-radius:26px}.hint{display:none}}
 </style>
 <section class="card away" id="card" aria-live="polite"><div class="kicker">Hello, traveller</div><h2>Welcome to Amy's sky garden.</h2><p>Growing the islands…</p></section>
-<div class="hint">Pad to fly · Space/Shift to climb or dive · drag the sky to look around</div>
-<div class="ctl" aria-label="Flight controls"><div class="pad" id="pad" role="application" aria-label="Flight pad: push to fly"><i></i><div class="knob" id="knob"></div></div></div>
+<div class="hint">Pad to fly · Space/Shift to climb or dive · dive into the clouds to land, then walk or run · drag the sky to look around</div>
+<div class="ctl" aria-label="Flight controls"><div class="pad" id="pad" role="application" aria-label="Flight pad: push to fly"><i></i><div class="knob" id="knob"></div></div><div class="alts"><button type="button" data-alt="1" aria-label="Climb (hold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" data-alt="-1" aria-label="Dive or land on the clouds (hold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -188,6 +189,15 @@ const tint=(h,lit)=>{const sh=[.78,.69,.76],wh=[1,.96,.95],pe=[1,.87,.80],k=Math
  for(let i=0;i<280;i++)addPuff(-420+r()*1550,-68+r()*6,-760+r()*980,40+r()*40,tint(.1,.2),1);
  S.forEach(s=>{for(let i=0;i<14;i++)addPuff(s.p[0]+(r()-.5)*50,-42+r()*8,s.p[2]+(r()-.5)*40,14+r()*14,tint(.8,.6),.9)});
  for(let i=0;i<90;i++)addPuff(-150+r()*1080,-10+r()*55,-220+r()*240,9+r()*14,tint(.85,.6),.28,1.5+r()*2.5)}
+// landing on clouds: FLOOR is the deer's height when standing on the cloud sea; cushion puffs gather round its hooves
+const FLOOR=-40.5,SURF=-42.8,CR=9,cush=[];let landA=0,poof=-1e4;
+{const r=rng(21);for(let i=0;i<28;i++){const c={p:V(0,-999,0),s:0,s0:3.5+r()*5.5,t:tint(.85+r()*.15,.5+r()*.4),a:0,rot:(r()-.5)*.6,drift:0};clouds.push(c);cush.push(c)}}
+const onCloud=p=>p.x>-410&&p.x<1120&&p.z>-750&&p.z<210;
+function updCush(now,yaw){if(landA<.02){cush.forEach(c=>{c.a=0;c.p.y=-999});return}const pop=1+.7*Math.exp(-(now-poof)/320);
+  for(const c of cush){let d=Math.hypot(c.p.x-mothPos.x,c.p.z-mothPos.z);
+    if(c.p.y<-900){const an=Math.random()*6.283,rr=Math.sqrt(Math.random())*CR*.9;c.p.set(mothPos.x+Math.cos(an)*rr,SURF+Math.random()*.8,mothPos.z+Math.sin(an)*rr);d=rr}
+    else if(d>CR){const an=yaw+(Math.random()-.5)*2.4;c.p.set(mothPos.x-Math.sin(an)*CR*.95,SURF+Math.random()*.8,mothPos.z-Math.cos(an)*CR*.95);d=CR*.95}
+    c.s=c.s0*pop;c.a=landA*.95*Math.min(1,Math.max(0,(CR-d)/(CR*.4)))}}
 const N=clouds.length,pg=new T.PlaneGeometry(1,1),ig=new T.InstancedBufferGeometry();
 ig.index=pg.index;ig.setAttribute('position',pg.attributes.position);ig.setAttribute('uv',pg.attributes.uv);ig.instanceCount=N;
 const A={off:3,sc:1,tint:3,al:1,rot:1};Object.keys(A).forEach(n=>{const a=new T.InstancedBufferAttribute(new Float32Array(N*A[n]),A[n]);a.setUsage(T.DynamicDrawUsage);ig.setAttribute(n,a);A[n]=a});
@@ -230,13 +240,13 @@ const moth=new T.Group(),wings=[];{const wg=new T.PlaneGeometry(2.8,2.2);wg.tran
  const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:'#fff0c8',fog:false}));gl.scale.set(4.5,4.5,4.5);moth.add(gl);moth.userData.gl=gl;
  moth.scale.setScalar(.9);moth.renderOrder=4;scene.add(moth)}
 // flying deer rider (the firefly stays as a fallback if the model can't load)
-const deer=new T.Group();deer.visible=false;moth.add(deer);let deerParts=null,legSweep=0,wingFl=.7,wingPh=0;const legs=[];
+const deer=new T.Group();deer.visible=false;moth.add(deer);let deerParts=null,legSweep=0,wingFl=.7,wingPh=0,walkPh=0;const legs=[];
 scene.add(new T.HemisphereLight('#fff4f8','#d9b8cc',.72));{const dl=new T.DirectionalLight('#ffe8d2',.55);dl.position.set(-.5,.8,.6);scene.add(dl)}
 if(T.GLTFLoader)new T.GLTFLoader(mgr).load('assets/deer.json',g=>{const m=g.scene,done=new Set();
   m.traverse(o=>{if(!o.isMesh)return;const mt=o.material;if(done.has(mt))return;done.add(mt);if(mt.color)mt.color.convertLinearToSRGB();if(mt.emissive)mt.emissive.convertLinearToSRGB()});
   [['FrontLeftLeg','FrontLeftHoof'],['FrontRightLeg','FrontRightHoof'],['BackLeftLeg','BackLeftHoof'],['BackRightLeg','BackRightHoof']].forEach(([l,h],i)=>{const L=m.getObjectByName(l),Hf=m.getObjectByName(h);if(!L||!L.geometry)return;
     L.geometry.computeBoundingBox();const bb=L.geometry.boundingBox,hip=V((bb.min.x+bb.max.x)/2,bb.max.y,(bb.min.z+bb.max.z)/2).add(L.position),pv=new T.Group();pv.position.copy(hip);L.parent.add(pv);
-    [L,Hf].forEach(o=>{if(o){pv.add(o);o.position.sub(hip)}});legs.push({pv,front:i<2,ph:i*1.3})});
+    [L,Hf].forEach(o=>{if(o){pv.add(o);o.position.sub(hip)}});legs.push({pv,front:i<2,ph:i*1.3,wo:[0,3.14,3.14,0][i],go:[0,.5,3.14,3.64][i]})});
   const box=new T.Box3().setFromObject(m),c=box.getCenter(V(0,0,0)),sz=box.getSize(V(0,0,0));m.position.sub(c);deer.add(m);deer.scale.setScalar(4.2/Math.max(sz.x,sz.y,sz.z)/moth.scale.x);
   deerParts={wl:m.getObjectByName('Wing_Left'),wr:m.getObjectByName('Wing_Right')};deer.visible=true;
   wings.forEach(([w])=>w.visible=false);moth.userData.body.visible=false;moth.userData.gl.scale.setScalar(5)},undefined,()=>{});
@@ -300,6 +310,8 @@ const inp={x:0,y:0},padV={x:0,y:0,on:false},keys=new Set();let alt=0,altBtn=0;
  pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)set(e)});
  const end=e=>{if(e.pointerId!==pid)return;pid=null;padV.on=false;padV.x=padV.y=0;knob.style.transform='';pad.classList.remove('on')};
  pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
+ document.querySelectorAll('[data-alt]').forEach(b=>{const v=+b.dataset.alt,off=()=>{if(altBtn===v)altBtn=0;b.classList.remove('on')};
+  b.addEventListener('pointerdown',e=>{altBtn=v;b.classList.add('on');b.setPointerCapture(e.pointerId);e.preventDefault()});['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,off))});
 }
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if('wasd'.includes(k)&&k.length===1||k===' '||k==='shift'){keys.add(k);if(k===' ')e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
@@ -344,11 +356,16 @@ function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Mat
     const fwd=Math.max(0,-jy);r.drive=Math.min(1,Math.hypot(fwd,jx));const fp=r.drive>.12;let step=0;
     if(fp)step=-jx*1.9*dt;
     const cx=390-mothPos.x,cz=-150-mothPos.z;if(Math.abs(cx)>720||Math.abs(cz)>480){let d=Math.atan2(-cx,-cz)-r.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));step+=d*ea(2)}
-    r.yaw+=step;r.rate=dt?step/dt:0;r.speed+=((fp?26*Math.max(fwd,Math.abs(jx)*.4):0)-r.speed)*ea(1.6);r.vy+=(alt*15-r.vy)*ea(3);
-    const fw=V(-Math.sin(r.yaw),0,-Math.cos(r.yaw));mothPos.addScaledVector(fw,r.speed*dt);mothPos.y=Math.max(-28,Math.min(85,mothPos.y+r.vy*dt));
-    bank+=(-r.rate*.18-bank)*ea(2);
+    const gd=r.ground,top=gd?20:26; // on a cloud: light push walks, full push runs
+    r.yaw+=step;r.rate=dt?step/dt:0;r.speed+=((fp?top*Math.max(fwd,Math.abs(jx)*.4):0)-r.speed)*ea(gd?2.4:1.6);r.vy+=(alt*15-r.vy)*ea(3);
+    const fw=V(-Math.sin(r.yaw),0,-Math.cos(r.yaw));mothPos.addScaledVector(fw,r.speed*dt);
+    // over the cloud sea the deer can sink down and stand on it (eases in near the surface); elsewhere the old floor holds
+    const onC=onCloud(mothPos);if(onC&&r.vy<0)r.vy=Math.max(r.vy,-(mothPos.y-FLOOR)*2.5-1.5);
+    mothPos.y=Math.max(onC?FLOOR:Math.min(-28,mothPos.y),Math.min(85,mothPos.y+r.vy*dt));
+    r.ground=onC&&mothPos.y<=FLOOR+.05&&alt<=0;if(r.ground){if(r.vy<0)r.vy=0;if(!gd)poof=now}
+    bank+=(-r.rate*.18*(gd?.2:1)-bank)*ea(2);
     if(fp)r.az=r.yaw;else if(r.speed>3&&!orb&&now-(r.lo||0)>1400){let d=r.yaw-r.az;d=Math.atan2(Math.sin(d),Math.cos(d));r.az+=d*ea(.9)}
-    const pp=Math.max(-.35,Math.min(1.2,.24+pitchOff-r.vy*.004)),RR=16*zoom;
+    const pp=Math.max(-.35+.5*landA,Math.min(1.2,.24+pitchOff-r.vy*.004)),RR=16*zoom;
     camPos.lerp(tmp.set(mothPos.x+Math.sin(r.az)*Math.cos(pp)*RR,mothPos.y+Math.sin(pp)*RR,mothPos.z+Math.cos(r.az)*Math.cos(pp)*RR).addScaledVector(fw,r.speed*.31),ea(fp?5:3.2));
     camTgt.lerp(pv.copy(mothPos).addScaledVector(fw,fp?8:0).add(V(0,2,0)),ea(3.5));
     moth.lookAt(pv.copy(mothPos).add(fw).add(V(0,r.vy*.03,0)));moth.rotateZ(bank*2.4);
@@ -359,13 +376,14 @@ function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Mat
     camPos.lerp(v.pos,a);camTgt.lerp(v.tgt,a);
     const pc=perch(s);pc.x+=Math.sin(t*.7)*2;pc.y+=Math.sin(t*1.1)*1;pc.z+=Math.cos(t*.7)*2;
     mothPos.lerp(pc,1-Math.exp(-dt*3));aim.position.copy(mothPos);aim.lookAt(camPos.x,mothPos.y+(camPos.y-mothPos.y)*(closeUp?1:.3),camPos.z);moth.quaternion.slerp(aim.quaternion,1-Math.exp(-dt*2.5))}
+  const gnd=!!(roam&&roam.ground),rs=roam?roam.speed:0,rn=landA*Math.min(1,Math.max(0,(rs-8)/6));landA+=((gnd?1:0)-landA)*(1-Math.exp(-dt*(gnd?7:4)));updCush(now,roam?roam.yaw:0);
   moth.position.copy(mothPos).y+=flying?Math.sin(now/260)*.25:0;const moving=flying||(roam&&roam.speed>3);moth.userData.gl.material.opacity=deerParts?(moving?0:.14):(moving?.5:1);const fl=moving?Math.sin(now/38)*.85:Math.sin(now/170)*.55+.15;wings.forEach(([w,sg])=>w.rotation.z=sg*fl);if(deerParts){let eff=.72,dive=0;const cyc=(now/1000)%2.8,burst=cyc<.95?1:0;
     if(flying){const u=Math.max(0,Math.min(1,(now-flying.t0)/flying.T));eff=u<.22?1:u>.8?.85:burst*.8}
     else if(roam){const mg=roam.drive,tg=mg>.12?26*mg:0,acc=Math.max(0,tg-roam.speed)/26,climb=Math.max(0,roam.vy)/15;dive=Math.max(0,-roam.vy)/15;
-      eff=roam.speed<4&&tg<1?.72:Math.min(1,acc*2.2+climb+(tg>1?burst*.7:0))*(1-dive*.8)}
+      eff=roam.speed<4&&tg<1?.72:Math.min(1,acc*2.2+climb+(tg>1?burst*.7:0))*(1-dive*.8);if(gnd)eff=0}
     wingFl+=(eff-wingFl)*(1-Math.exp(-dt*5));wingPh+=(5.5+7*wingFl)*dt;
     const sw=Math.sin(wingPh+.45*Math.sin(wingPh)),big=moving?1:.72,flapA=(.92*big)*sw-(.72*big),glideA=-1+.05*Math.sin(now/420)+dive*.75,
-    a=glideA+(flapA-glideA)*Math.min(1,wingFl*1.25);if(deerParts.wl)deerParts.wl.rotation.z=-a;if(deerParts.wr)deerParts.wr.rotation.z=a;deer.rotation.x=moving?.12:Math.sin(now/700)*.04;const sp=flying?1:roam?Math.min(1,roam.speed/26):0;legSweep+=(sp-legSweep)*(1-Math.exp(-dt*2.2));legs.forEach(l=>{l.pv.rotation.x=legSweep*(l.front?.6:1.25)+Math.sin(now/420+l.ph)*.12*(1-legSweep)+Math.sin(now/140+l.ph)*.04*legSweep});deer.position.y=moving?0:Math.sin(now/520)*.12}
+    af=glideA+(flapA-glideA)*Math.min(1,wingFl*1.25),a=af+(-.2+.05*Math.sin(now/900)-.22*rn*Math.abs(Math.sin(walkPh))-af)*landA;if(deerParts.wl)deerParts.wl.rotation.z=-a;if(deerParts.wr)deerParts.wr.rotation.z=a;deer.rotation.x=(moving?.12:Math.sin(now/700)*.04)*(1-landA);const sp=flying?1:roam&&!gnd?Math.min(1,roam.speed/26):0,wk=landA*Math.min(1,rs/2.5);walkPh+=(rs*1.15*(1-rn/landA||0)+(6+rs*.45)*(rn/landA||0))*dt;legSweep+=(sp-legSweep)*(1-Math.exp(-dt*2.2));legs.forEach(l=>{l.pv.rotation.x=(legSweep*(l.front?.6:1.25)+Math.sin(now/420+l.ph)*.12*(1-legSweep)+Math.sin(now/140+l.ph)*.04*legSweep)*(1-landA)+Math.sin(walkPh+l.wo)*.5*(wk-rn)+Math.sin(walkPh+l.go)*.9*rn});deer.position.y=(moving?0:Math.sin(now/520)*.12)*(1-landA)+Math.abs(Math.sin(walkPh))*.08*(wk-rn)+Math.max(0,Math.sin(walkPh-.6))*.5*rn;deer.rotation.x+=Math.sin(walkPh+.9)*.13*rn}
   sparks.forEach(p=>{p.sp.material.opacity=Math.max(0,1-(now-p.b)/1300);p.sp.position.y-=dt*1.5});
   for(let i=0;i<PN;i++){pp[i*3+1]+=dt*.6;pp[i*3]+=Math.sin(t*.5+i)*dt*.4;if(pp[i*3+1]>65)pp[i*3+1]=-30}pgeo.attributes.position.needsUpdate=true;
   cam.position.copy(camPos);cam.lookAt(camTgt);if(bank)cam.rotateZ(-bank);sky.position.copy(camPos);

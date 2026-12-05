@@ -53,6 +53,10 @@ Search for these names:
 | Free-flight speed, turning and climbing | `else if(roam){` |
 | Camera shots during a section-to-section flight | `const SHOTS=` |
 | Cloud sea density and colours | `addPuff(` and `const tint=` |
+| Landing on clouds: standing height, cloud surface, landable area | `const FLOOR=` and `const onCloud=` |
+| Running speed on a cloud | `top=gd?20:26` |
+| Walk-to-run switch speeds (8 → 14) | `rn=landA*` |
+| Gallop leg timing | `go:[` |
 | Sky colours behind the painting | `const sky=new T.Mesh` |
 
 Each section in `const S=[...]` has `p:[x, y, z]`, its position in the sky. Its `id` must match a key in `pages`.
@@ -60,6 +64,8 @@ Each section in `const S=[...]` has `p:[x, y, z]`, its position in the sky. Its 
 ## Controls
 
 - **Flight pad** (bottom-right): while you hold it the camera stays right behind the deer, so you see it from the back and look where it's heading. Up flies forward, left and right turn, down brakes.
+- **Climb / dive buttons** (beside the pad): hold to climb or descend.
+- **Landing on clouds**: dive (Shift or the ▼ button) all the way down and the deer lands on the cloud sea, folds its wings and stands in a little cushion of fluff. Push the pad a little to walk, all the way to run (W A S D always runs); climb (Space or ▲) to take off again.
 - **Keyboard**: W A S D to fly, Space and Shift to climb and dive, ← → to jump between sections, Esc to close the panel.
 - **Drag the sky** (mouse or one finger): look around. Two fingers or right-drag work too.
 - **Scroll or pinch**: zoom.
