@@ -96,7 +96,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:700px){.card{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));max-height:42vh;padding:22px;border-radius:26px}}
 </style>
 <section class="card away" id="card" aria-live="polite"><div class="kicker">Hello, traveller</div><h2>Welcome to Amy's sky garden.</h2><p>Growing the islands…</p></section>
-<div class="tips" id="tips"><div class="hint" id="hint"><span>Pad to fly · Space/Shift to climb or dive · fly low over the clouds or the island to land, then walk or run · drag the sky to look around</span><button type="button" id="hintX" aria-label="Close controls tips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="help" id="help" aria-label="Show controls tips" aria-controls="hint">?</button></div>
+<div class="tips" id="tips"><div class="hint" id="hint"><span>Pad or W/↑ to fly, ←/→ to turn · A to climb, D to dive · fly low over the clouds or the island to land, then walk or run · drag the sky to look around</span><button type="button" id="hintX" aria-label="Close controls tips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="help" id="help" aria-label="Show controls tips" aria-controls="hint">?</button></div>
 <script>{const t=document.getElementById('tips'),k='sg-tips';let saved=null;try{saved=localStorage.getItem(k)}catch(e){}
  const set=(open,focus)=>{t.classList.toggle('closed',!open);try{localStorage.setItem(k,open?'on':'off')}catch(e){}if(focus)document.getElementById(open?'hintX':'help').focus()};
  t.classList.toggle('closed',saved?saved==='off':innerWidth<=700); // first visit: open, except on phones
@@ -270,12 +270,12 @@ if(T.GLTFLoader)new T.GLTFLoader(mgr).load('assets/deer.glb',g=>{const m=g.scene
   wings.forEach(([w])=>w.visible=false);moth.userData.body.visible=false;moth.userData.gl.scale.setScalar(5)},undefined,()=>{});
 // the deer's house: a floating garden island below the Home light, scaled (sc 3.6) so its doorways (~1×2.2 model units) fit the deer and its chairs are deer-sized.
 // The light hangs over the front path; clicking Home lands the deer on that path (stand), wings folded.
-const HOUSE={sc:3.6,off:[7.2,-8.7,-25.2],stand:V(7.2,-6.5,7.8),ready:false},HOOF=2.07*DS,WALK=/^(grass|grass_d|grass_ds|stone|stone_d|rock|rock_d|wood|wood_d|wood_l|moss)$/;
+const HOUSE={sc:3.6,off:[7.2,-8.7,-25.2],stand:V(7.2,-6.5,7.8),ready:false},HOOF=2.07*DS,WALK=/^(grass|grass_d|grass_ds|stone|stone_d|rock|rock_d|wood|wood_d|wood_l|moss|grad\d)$/;
 // walkable ground: flat, upward-facing triangles of grass/stone/rock/wood/moss rasterised into a grid of surface heights (world units),
 // so the deer can land and walk on the island, paths, floors, stairs and roof
 // solid bits: steep triangles of walls, rails, posts, furniture and trunks (not plants or glass) as vertical spans per cell, so the deer
 // bumps into and slides along them, fits through open doorways, and the camera pulls in rather than hiding behind a wall
-const HG={c:.6,cells:null,walls:null},SOLIDX=/^(leaf|pet_|blade|grass|moss|bulb|flame|fire|ember|soot|cloud|water|fall|glass|sheer|stain|grad|mirror)/;
+const HG={c:.6,cells:null,walls:null},SOLIDX=/^(leaf|pet_|blade|grass|moss|bulb|flame|fire|ember|soot|cloud|water|fall|glass|sheer|stain|mirror)/;
 function buildGround(root){root.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(root),c=HG.c,x0=bb.min.x,z0=bb.min.z,nx=Math.ceil((bb.max.x-x0)/c)+1,nz=Math.ceil((bb.max.z-z0)/c)+1,cells=new Array(nx*nz),walls=new Array(nx*nz);
   const putW=(i,k,lo,hi)=>{if(i<0||k<0||i>=nx||k>=nz)return;const q=k*nx+i,W2=walls[q]||(walls[q]=[]);for(const w of W2)if(lo<=w[1]+.02&&hi>=w[0]-.02){w[0]=Math.min(w[0],lo);w[1]=Math.max(w[1],hi);return}W2.push([lo,hi])};
   const a=V(0,0,0),b=V(0,0,0),d=V(0,0,0),e1=V(0,0,0),e2=V(0,0,0),n=V(0,0,0),put=(i,k,y)=>{if(i<0||k<0||i>=nx||k>=nz)return;const q=k*nx+i;(cells[q]||(cells[q]=[])).push(y)};
@@ -296,18 +296,45 @@ function buildGround(root){root.updateMatrixWorld(true);const bb=new T.Box3().se
 function wallAt(x,z,lo,hi){if(!HG.walls)return false;const i=Math.floor((x-HG.x0)/HG.c),k=Math.floor((z-HG.z0)/HG.c);if(i<0||k<0||i>=HG.nx||k>=HG.nz)return false;
   const W2=HG.walls[k*HG.nx+i];if(W2)for(const w of W2)if(w[0]<hi&&w[1]>lo)return true;return false}
 // would the deer's body hit something at (x,z)? measured from the floor it would stand on there; anything it can step over (risers, kerbs) doesn't count
-const bodyHit=(x,z,y)=>{const f=floorAt(x,y,z),ft=f>-1e8?f-HOOF:y-HOOF;return wallAt(x,z,ft+1.6,ft+4.1*DS)};
+const bodyHit=(x,z,y)=>{if(BUN.y!==null&&Math.hypot(x-BUN.x,z-BUN.z)<BUN.R&&y-HOOF<BUN.y+2.6)return true;const f=floorAt(x,y,z),ft=f>-1e8?f-HOOF:y-HOOF;return wallAt(x,z,ft+1.6,ft+4.1*DS)};
 // pull the camera in front of any wall between the deer (a) and where it wants to be (b)
 function camClip(a,b){if(!HG.walls)return b;const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,n=Math.ceil(Math.hypot(dx,dz)/(HG.c*.6));
   for(let k=1;k<=n;k++){const f=k/n,y=a.y+dy*f;if(wallAt(a.x+dx*f,a.z+dz*f,y-.8,y+.8)){const g=Math.max(.2,(k-1.5)/n);return b.set(a.x+dx*g,a.y+dy*g,a.z+dz*g)}}return b}
 const houseFloor=p=>floorAt(p.x,p.y,p.z);
-function floorAt(x,py,z){if(!HG.cells)return -1e9;const i=Math.floor((x-HG.x0)/HG.c),k=Math.floor((z-HG.z0)/HG.c);if(i<0||k<0||i>=HG.nx||k>=HG.nz)return -1e9;
-  const L=HG.cells[k*HG.nx+i];if(!L)return -1e9;const top=py-HOOF+1.6;let h=-1e9;for(const y of L)if(y<=top&&y>h)h=y;return h>-1e9?h+HOOF:-1e9}
+// spiral staircase (rainbow steps round a post at model (4.4,4.5)): the treads climb from -14° to 270° (atan2 of z,x), 0.013 model units per degree.
+// While the deer walks on them, steer it round the spiral (up or down, whichever way it's facing) along the middle of the treads (radius 1.1 model).
+function spiralYaw(p,yaw){const H=HOUSE,cx=H.off[0]+4.4*H.sc,cz=H.off[2]+4.5*H.sc,dx=p.x-cx,dz=p.z-cz,rr=Math.hypot(dx,dz);if(rr<.3*H.sc||rr>2.1*H.sc)return null;
+  let a=Math.atan2(dz,dx)*180/Math.PI;if(a<-30)a+=360;if(a>320)return null;
+  const ty=(.41+(Math.min(a,270)+14)*.013)*H.sc+H.off[1];if(Math.abs(p.y-HOOF-ty)>2)return null; // only when the deer is actually on (or at) the steps
+  const ar=Math.atan2(dz,dx),tx=-Math.sin(ar),tz=Math.cos(ar),dir=Math.sign(tx*-Math.sin(yaw)+tz*-Math.cos(yaw))||1,k=Math.max(-1,Math.min(1,(rr-1.1*H.sc)*.7));
+  if(a>255&&dir>0)return 0; // top step: head straight on (-z) onto the bedroom landing
+  return Math.atan2(-(tx*dir-dx/rr*k),-(tz*dir-dz/rr*k))}
+function floorAt(x,py,z){if(!HG.cells)return -1e9;const i=Math.floor((x-HG.x0)/HG.c),k=Math.floor((z-HG.z0)/HG.c),top=py-HOOF+1.6,ft=py-HOOF-.8;
+  const best=(i,k)=>{if(i<0||k<0||i>=HG.nx||k>=HG.nz)return -1e9;const L=HG.cells[k*HG.nx+i];let h=-1e9;if(L)for(const y of L)if(y<=top&&y>h)h=y;return h};
+  let h=best(i,k);if(h<ft)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const h2=best(i+a,k+b);if(h2>=ft&&h2>h)h=h2} // bridge one-cell seams (e.g. between floorboards) at the deer's level
+  return h>-1e9?h+HOOF:-1e9}
 if(T.GLTFLoader)new T.GLTFLoader(mgr).load('assets/house.glb',g=>{const m=g.scene,done=new Set();
   m.traverse(o=>{if(!o.isMesh)return;const mt=o.material;if(done.has(mt))return;done.add(mt);if(mt.color)mt.color.convertLinearToSRGB();if(mt.emissive)mt.emissive.convertLinearToSRGB()});
+  // remove the two lanterns beside the front path (merged into the garden meshes; in model units they're small boxes round x=±1.2, z=8.5)
+  const inLantern=(x,y,z)=>Math.abs(Math.abs(x)-1.2)<.17&&Math.abs(z-8.5)<.17&&y>.18&&y<.93;
+  m.traverse(o=>{if(!o.isMesh||!/^Garden__(glass|bulb|wood_d)$/.test(o.name))return;const P=o.geometry.attributes.position,I=o.geometry.index;if(!I)return;const keep=[];
+    for(let t=0;t<I.count;t+=3){const a=I.getX(t),b=I.getX(t+1),c=I.getX(t+2);if(![a,b,c].every(v=>inLantern(P.getX(v),P.getY(v),P.getZ(v))))keep.push(a,b,c)}
+    if(keep.length<I.count)o.geometry.setIndex(keep)});
   m.scale.setScalar(HOUSE.sc);m.position.set(...HOUSE.off);scene.add(m);buildGround(m);
-  const y=houseFloor(HOUSE.stand.clone().setY(200));if(y>-1e8)HOUSE.stand.y=y;HOUSE.ready=true;if(S[cur].house&&!flying&&!roam)mothPos.copy(HOUSE.stand)},undefined,()=>{});
+  const y=houseFloor(HOUSE.stand.clone().setY(200));if(y>-1e8)HOUSE.stand.y=y;HOUSE.ready=true;placeBunny();if(S[cur].house&&!flying&&!roam)mothPos.copy(HOUSE.stand)},undefined,()=>{});
 const atHouse=s=>!!(s.house&&HOUSE.ready);
+// mochi fairy bunny: lives beside the front path, next to where the deer lands; bobs, flutters its wings and turns to watch the deer
+const BUN={x:10.6,z:4.6,y:null,o:null,wings:[],R:2};
+const placeBunny=()=>{if(!BUN.o||!HOUSE.ready)return;const f=floorAt(BUN.x,200,BUN.z);BUN.y=f>-1e8?f-HOOF:-8;BUN.o.position.set(BUN.x,BUN.y,BUN.z);BUN.o.visible=true};
+if(T.GLTFLoader)new T.GLTFLoader(mgr).load('assets/bunny.glb',g=>{const m=g.scene,done=new Set();
+  m.traverse(o=>{if(!o.isMesh)return;const mt=o.material;if(done.has(mt))return;done.add(mt);if(mt.color)mt.color.convertLinearToSRGB();if(mt.emissive)mt.emissive.convertLinearToSRGB();if(mt.map){mt.map.encoding=T.LinearEncoding;mt.needsUpdate=true}});
+  const box=new T.Box3().setFromObject(m),o=new T.Group();m.position.y=-box.min.y;o.add(m);o.scale.setScalar(2.1);o.rotation.y=-.4;o.visible=false;scene.add(o);
+  [['WingUpperLeft',1],['WingLowerLeft',1],['WingUpperRight',-1],['WingLowerRight',-1]].forEach(([n,sg],i)=>{const w=m.getObjectByName(n);if(w)BUN.wings.push([w,sg,i%2?.7:1])});
+  BUN.o=o;placeBunny()},undefined,()=>{});
+function updBunny(now,dt){const o=BUN.o;if(!o||!o.visible)return;const t=now/1000,dx=mothPos.x-BUN.x,dz=mothPos.z-BUN.z,near=Math.hypot(dx,dz)<22;
+  let d=(near?Math.atan2(dx,dz):-.4)-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*(1-Math.exp(-dt*3));
+  o.position.y=BUN.y+(reduce?0:Math.abs(Math.sin(t*2.1))*.25);o.rotation.z=reduce?0:Math.sin(t*1.05)*.05;
+  for(const[w,sg,k]of BUN.wings)w.rotation.z=sg*k*(.25+(reduce?0:.22*Math.sin(t*9)))}
 const sparks=[];for(let i=0;i<50;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:'#fff2cc',opacity:0}));sp.scale.setScalar(1.2);scene.add(sp);sparks.push({sp,b:-9})}
 let sparkI=0;
 
@@ -365,7 +392,7 @@ cv.addEventListener('pointermove',e=>{hx=e.clientX/W-.5;hy=e.clientY/Hh-.5;if(pt
 const endPtr=(e,tap)=>{ptrs.delete(e.pointerId);if(orb){if(ptrs.size>=2||(ptrs.size===1&&e.button!==2&&e.pointerType==='mouse'))return;orb=null;if(ptrs.size)startOrb()}
   if(!ptrs.size){if(tap&&down&&!down.moved){const i=hit(e);if(i>-1)fly(i)}down=null;steer=null;orb=null;cv.classList.remove('drag')}};
 cv.addEventListener('pointerup',e=>endPtr(e,true));cv.addEventListener('pointercancel',e=>endPtr(e,false));
-// flight controls: circular pad (camera locked behind the deer while held: up = forward, left/right = turn, down = brake), climb/dive buttons, WASD + Space/Shift
+// flight controls: circular pad (camera locked behind the deer while held: up = forward, left/right = turn, down = brake), climb/dive buttons; keys: W/S or ↑/↓ forward/brake, ←/→ turn, A climb, D dive
 const inp={x:0,y:0},padV={x:0,y:0,on:false},keys=new Set();let alt=0,altBtn=0;
 {const pad=document.getElementById('pad'),knob=document.getElementById('knob');let pid=null;
  const set=e=>{const r=pad.getBoundingClientRect(),R=r.width*.36;let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const l=Math.hypot(dx,dy);if(l>R){dx*=R/l;dy*=R/l}knob.style.transform=`translate(${dx}px,${dy}px)`;padV.x=dx/R;padV.y=dy/R};
@@ -376,10 +403,10 @@ const inp={x:0,y:0},padV={x:0,y:0,on:false},keys=new Set();let alt=0,altBtn=0;
  document.querySelectorAll('[data-alt]').forEach(b=>{const v=+b.dataset.alt,off=()=>{if(altBtn===v)altBtn=0;b.classList.remove('on')};
   b.addEventListener('pointerdown',e=>{altBtn=v;b.classList.add('on');b.setPointerCapture(e.pointerId);e.preventDefault()});['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,off))});
 }
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if('wasd'.includes(k)&&k.length===1||k===' '||k==='shift'){keys.add(k);if(k===' ')e.preventDefault()}});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if('wasd'.includes(k)&&k.length===1||k.startsWith('arrow')){keys.add(k);if(k.startsWith('arrow'))e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
-function readInput(){if(padV.on){inp.x=padV.x;inp.y=padV.y}else{inp.x=(keys.has('d')?1:0)-(keys.has('a')?1:0);inp.y=(keys.has('s')?1:0)-(keys.has('w')?1:0)}
-  alt=altBtn||((keys.has(' ')?1:0)-(keys.has('shift')?1:0))}
+function readInput(){if(padV.on){inp.x=padV.x;inp.y=padV.y}else{inp.x=(keys.has('arrowright')?1:0)-(keys.has('arrowleft')?1:0);inp.y=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)}
+  alt=altBtn||((keys.has('a')?1:0)-(keys.has('d')?1:0))}
 // free flight: drag anywhere to steer the firefly
 let roam=null,steer=null;const aim=new T.Object3D();
 function startRoam(){closeUp=false;const tc=V(camTgt.x-camPos.x,0,camTgt.z-camPos.z);roam={yaw:Math.atan2(-tc.x,-tc.z),drive:0,az:Math.atan2(camPos.x-mothPos.x,camPos.z-mothPos.z),speed:0,vy:0,rate:0,from:mothPos.clone(),away:false};card.classList.add('away')}
@@ -388,7 +415,6 @@ card.addEventListener('click',e=>{if(e.target.closest('.x'))card.classList.add('
 const syncCard=()=>{const open=!card.classList.contains('away');document.body.classList.toggle('card-open',open);if(open&&started)closeUp=false};new MutationObserver(syncCard).observe(card,{attributes:true,attributeFilter:['class']});syncCard();
 addEventListener('keydown',e=>{if(e.key==='Escape')card.classList.add('away')});
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;const i=S.findIndex(s=>s.id===g.dataset.go);if(i>-1)fly(i)});
-addEventListener('keydown',e=>{if(e.key==='ArrowRight')fly(step(cur,1));if(e.key==='ArrowLeft')fly(step(cur,-1))});
 addEventListener('hashchange',()=>{const i=S.findIndex(s=>'#'+s.id===location.hash);if(i>-1)fly(i)});
 
 // loop
@@ -418,6 +444,7 @@ function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Mat
     // chase view from behind while the pad/keys are held: up = forward, left/right = turn, down = brake
     const fwd=Math.max(0,-jy);r.drive=Math.min(1,Math.hypot(fwd,jx));const fp=r.drive>.12;let step=0;
     if(fp)step=-jx*(r.ground?1.4:1.9)*dt; // gentler turning on foot
+    if(r.ground&&fp&&Math.abs(jx)<.6){const sy=spiralYaw(mothPos,r.yaw);if(sy!==null){let d=sy-r.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));step+=d*ea(10)}} // stair assist
     const cx=390-mothPos.x,cz=-150-mothPos.z;if(Math.abs(cx)>720||Math.abs(cz)>480){let d=Math.atan2(-cx,-cz)-r.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));step+=d*ea(2)}
     const gd=r.ground,top=gd?(r.cl?20:12):26; // on the ground: light push walks, full push runs (slower around the house)
     r.yaw+=step;r.rate=dt?step/dt:0;r.speed+=((fp?top*Math.max(fwd,Math.abs(jx)*.4):0)-r.speed)*ea(gd?2.4:1.6);r.vy+=(alt*15-r.vy)*ea(3);
@@ -433,8 +460,8 @@ function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Mat
     const onC=onCloud(mothPos),hf=houseFloor(mothPos),fl=Math.max(onC?FLOOR:-1e9,hf),has=fl>-1e8;if(gd&&alt<=0)r.vy=Math.min(r.vy,-12);else if(has&&alt===0&&mothPos.y-fl<5)r.vy=Math.min(r.vy,-6); // low over ground: settle down and land by itself
     if(has&&r.vy<0)r.vy=Math.max(r.vy,-(mothPos.y-fl)*2.5-1.5);
     const ny=Math.min(85,mothPos.y+r.vy*dt); // while walking, glide up onto steps and stones instead of popping up
-    mothPos.y=!has?Math.max(Math.min(-28,mothPos.y),ny):ny>=fl?ny:gd&&fl-mothPos.y<1.6?Math.max(ny,mothPos.y+(fl-mothPos.y)*ea(14)):fl;
-    r.ground=has&&mothPos.y<=fl+.05&&alt<=0&&(gd||mothPos.y>=fl-.05);r.cl=r.ground&&hf<FLOOR+.1;if(r.ground){if(r.vy<0)r.vy=0;if(!gd)poof=now}
+    mothPos.y=!has?Math.max(Math.min(-28,mothPos.y),ny):ny>=fl?(gd&&alt<=0&&ny-fl<1.8?Math.max(fl,Math.min(ny,mothPos.y+(fl-mothPos.y)*ea(14))):ny):gd&&fl-mothPos.y<1.6?Math.max(ny,mothPos.y+(fl-mothPos.y)*ea(14)):fl; // and down onto them just as quickly
+    r.ground=has&&mothPos.y<=fl+(gd?1.8:.05)&&alt<=0&&(gd||mothPos.y>=fl-.05);r.cl=r.ground&&hf<FLOOR+.1;if(r.ground){if(r.vy<0)r.vy=0;if(!gd)poof=now}
     bank+=(-r.rate*.18*(gd?.2:1)-bank)*ea(2);
     if(fp)r.az=r.yaw;else if(r.speed>3&&!orb&&now-(r.lo||0)>1400){let d=r.yaw-r.az;d=Math.atan2(Math.sin(d),Math.cos(d));r.az+=d*ea(.9)}
     const pp=Math.max(-.35+.5*landA,Math.min(1.2,.24+pitchOff-r.vy*.004)),RR=13.5*zoom;
@@ -474,7 +501,7 @@ function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Mat
   sparks.forEach(p=>{p.sp.material.opacity=Math.max(0,1-(now-p.b)/1300);p.sp.position.y-=dt*1.5});
   for(let i=0;i<PN;i++){pp[i*3+1]+=dt*.6;pp[i*3]+=Math.sin(t*.5+i)*dt*.4;if(pp[i*3+1]>65)pp[i*3+1]=-30}pgeo.attributes.position.needsUpdate=true;
   cam.position.copy(camPos);cam.lookAt(camTgt);if(bank)cam.rotateZ(-bank);sky.position.copy(camPos);
-  syncClouds(dt);R3.render(scene,cam);
+  updBunny(now,dt);syncClouds(dt);R3.render(scene,cam);
   S.forEach(s2=>{const p=V(s2.p[0],s2.g.position.y+s2.h*.5+8,s2.p[2]).project(cam),vis=p.z<1&&Math.abs(p.x)<1.05&&p.y<.95&&p.y>-1&&!flying;
     s2.lbl.classList.toggle('off',!vis);if(vis)s2.lbl.style.transform=`translate(${(p.x+1)/2*W}px,${(1-p.y)/2*Hh}px) translate(-50%,-100%)`})}
 mgr.onLoad=()=>{started=true;last=performance.now();introEnd=last+2600;cv.classList.add('on');show(cur);card.classList.add('away')};
