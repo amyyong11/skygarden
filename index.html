@@ -381,12 +381,16 @@ const ptrs=new Map();let orb=null;
 const avgP=()=>{let x=0,y=0;ptrs.forEach(p=>{x+=p.x;y+=p.y});return[x/ptrs.size,y/ptrs.size]},spread=()=>{const a=[...ptrs.values()];return a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0};
 const startOrb=()=>{const[x,y]=avgP();orb={x,y,yo:yawT,az:roam?roam.az:0,po:pitchT,z:zoomT,d:spread()};steer=null;if(down)down.done=true;cv.classList.add('drag')};
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('wheel',e=>{e.preventDefault();zoomT=Math.max(.55,Math.min(2.4,zoomT*Math.exp(e.deltaY*.0012)))},{passive:false});
+// zoom: mouse wheel / trackpad scroll or pinch anywhere over the scene (the open panel still scrolls), two-finger pinch on touch screens, Safari trackpad pinch
+const ZMIN=.35,ZMAX=4,setZoom=z=>{zoomT=Math.max(ZMIN,Math.min(ZMAX,z))};
+addEventListener('wheel',e=>{if(!e.ctrlKey&&e.target.closest&&e.target.closest('#card'))return;e.preventDefault();
+  const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);setZoom(zoomT*Math.exp(dy*(e.ctrlKey?.01:.0015)))},{passive:false});
+let gz=1;addEventListener('gesturestart',e=>{e.preventDefault();gz=zoomT});addEventListener('gesturechange',e=>{e.preventDefault();setZoom(gz/e.scale)});
 cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);
   if(e.button===2||ptrs.size>=2){if(!down)down={x:e.clientX,y:e.clientY,t:performance.now(),moved:true,done:true};startOrb();return}
   down={x:e.clientX,y:e.clientY,t:performance.now(),moved:false}});
 cv.addEventListener('pointermove',e=>{hx=e.clientX/W-.5;hy=e.clientY/Hh-.5;if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(orb){const[x,y]=avgP();if(roam){roam.az=orb.az-(x-orb.x)*.007;roam.lo=performance.now()}else yawT=orb.yo-(x-orb.x)*.007;pitchT=Math.max(-.35,Math.min(.95,orb.po+(y-orb.y)*.005));const d=spread();if(orb.d&&d)zoomT=Math.max(.55,Math.min(2.4,orb.z*orb.d/d));return}
+  if(orb){const[x,y]=avgP();if(roam){roam.az=orb.az-(x-orb.x)*.007;roam.lo=performance.now()}else yawT=orb.yo-(x-orb.x)*.007;pitchT=Math.max(-.35,Math.min(.95,orb.po+(y-orb.y)*.005));const d=spread();if(orb.d&&d)setZoom(orb.z*orb.d/d);return}
   if(down&&!down.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6){down.moved=true;startOrb()}
   else if(e.pointerType==='mouse'&&!flying)cv.classList.toggle('hov',hit(e)>-1)});
 const endPtr=(e,tap)=>{ptrs.delete(e.pointerId);if(orb){if(ptrs.size>=2||(ptrs.size===1&&e.button!==2&&e.pointerType==='mouse'))return;orb=null;if(ptrs.size)startOrb()}
