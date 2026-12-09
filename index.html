@@ -95,7 +95,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:700px){.card{left:10px;right:10px;width:auto;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));max-height:42vh;padding:22px;border-radius:26px}}
 </style>
 <section class="card away" id="card" aria-live="polite"><div class="kicker">Hello, traveller</div><h2>Welcome to Amy's sky garden.</h2><p>Growing the islands…</p></section>
-<div class="tips" id="tips"><div class="hint" id="hint"><span>Pad to fly · Space/Shift to climb or dive · dive into the clouds to land, then walk or run · drag the sky to look around</span><button type="button" id="hintX" aria-label="Close controls tips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="help" id="help" aria-label="Show controls tips" aria-controls="hint">?</button></div>
+<div class="tips" id="tips"><div class="hint" id="hint"><span>Pad to fly · Space/Shift to climb or dive · dive onto the clouds or the island to land, then walk or run · drag the sky to look around</span><button type="button" id="hintX" aria-label="Close controls tips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><button type="button" class="help" id="help" aria-label="Show controls tips" aria-controls="hint">?</button></div>
 <script>{const t=document.getElementById('tips'),k='sg-tips';let saved=null;try{saved=localStorage.getItem(k)}catch(e){}
  const set=(open,focus)=>{t.classList.toggle('closed',!open);try{localStorage.setItem(k,open?'on':'off')}catch(e){}if(focus)document.getElementById(open?'hintX':'help').focus()};
  t.classList.toggle('closed',saved?saved==='off':innerWidth<=700); // first visit: open, except on phones
@@ -144,7 +144,7 @@ const ART={top:{w:126,h:130,falls:[]},vine:{w:192,h:234,falls:[[144,82,9,.35]]},
  big:{w:469,h:306,falls:[[79,96,10,.35],[154,91,10,.35],[279,91,13,.35]]},meadow:{w:656,h:319,falls:[]},vine2:{w:477,h:582,falls:[[345,188,40,.35]]},hillL:{w:838,h:215,falls:[]}};
 const K=.13;
 const S=[
- {id:'home',name:'Hello',tab:'Home',p:[0,0,0],yaw:.12,nolbl:true},
+ {id:'home',name:'Hello',tab:'Home',p:[0,0,0],yaw:.12,nolbl:true,house:true},
  {id:'about',name:'About me',tab:'About',p:[140,40,-150],yaw:-.1},
  {id:'experience',name:'Experience',tab:'Experience',p:[300,10,-70],yaw:.08},
  {id:'projects',name:'Projects',tab:'Projects',p:[460,34,-230],yaw:-.12},
@@ -206,7 +206,7 @@ const FLOOR=-40.5,SURF=-42.8,CR=9,cush=[];
 const FOLD=[.4,.25,-.8,.78];let landA=0,poof=-1e4;
 {const r=rng(21);for(let i=0;i<28;i++){const c={p:V(0,-999,0),s:0,s0:3.5+r()*5.5,t:tint(.85+r()*.15,.5+r()*.4),a:0,rot:(r()-.5)*.6,drift:0};clouds.push(c);cush.push(c)}}
 const onCloud=p=>p.x>-410&&p.x<1120&&p.z>-750&&p.z<210;
-function updCush(now,yaw){if(landA<.02){cush.forEach(c=>{c.a=0;c.p.y=-999});return}const pop=1+.7*Math.exp(-(now-poof)/320);
+function updCush(now,yaw,on){if(landA<.02||!on){cush.forEach(c=>{c.a=0;c.p.y=-999});return}const pop=1+.7*Math.exp(-(now-poof)/320);
   for(const c of cush){let d=Math.hypot(c.p.x-mothPos.x,c.p.z-mothPos.z);
     if(c.p.y<-900){const an=Math.random()*6.283,rr=Math.sqrt(Math.random())*CR*.9;c.p.set(mothPos.x+Math.cos(an)*rr,SURF+Math.random()*.8,mothPos.z+Math.sin(an)*rr);d=rr}
     else if(d>CR){const an=yaw+(Math.random()-.5)*2.4;c.p.set(mothPos.x-Math.sin(an)*CR*.95,SURF+Math.random()*.8,mothPos.z-Math.cos(an)*CR*.95);d=CR*.95}
@@ -264,6 +264,31 @@ if(T.GLTFLoader)new T.GLTFLoader(mgr).load('assets/deer.glb',g=>{const m=g.scene
   deerParts={wl:m.getObjectByName('Wing_Left'),wr:m.getObjectByName('Wing_Right')};
   ['wl','wr'].forEach(k=>{const o=deerParts[k];if(!o||!o.geometry)return;const ga=o.geometry.attributes;o.userData.bp=ga.position.array.slice();o.userData.bn=ga.normal?ga.normal.array.slice():null;o.geometry.computeBoundingBox();o.userData.H=o.geometry.boundingBox.max.y||1});deer.visible=true;
   wings.forEach(([w])=>w.visible=false);moth.userData.body.visible=false;moth.userData.gl.scale.setScalar(5)},undefined,()=>{});
+// the deer's house: a floating garden island below the Home light, scaled so its chairs and sofa are deer-sized (sc 3: seat height ≈ the deer's legs).
+// The light hangs over the front path; clicking Home lands the deer on that path (stand), wings folded.
+const HOUSE={sc:3,off:[6,-8.6,-21],stand:V(6,-5.2,6.5),ready:false},HOOF=2.07,WALK=/^(grass|grass_d|grass_ds|stone|stone_d|rock|rock_d|wood|wood_d|wood_l|moss)$/;
+// walkable ground: flat, upward-facing triangles of grass/stone/rock/wood/moss rasterised into a grid of surface heights (world units),
+// so the deer can land and walk on the island, paths, floors, stairs and roof
+const HG={c:.6,cells:null};
+function buildGround(root){root.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(root),c=HG.c,x0=bb.min.x,z0=bb.min.z,nx=Math.ceil((bb.max.x-x0)/c)+1,nz=Math.ceil((bb.max.z-z0)/c)+1,cells=new Array(nx*nz);
+  const a=V(0,0,0),b=V(0,0,0),d=V(0,0,0),e1=V(0,0,0),e2=V(0,0,0),n=V(0,0,0),put=(i,k,y)=>{if(i<0||k<0||i>=nx||k>=nz)return;const q=k*nx+i;(cells[q]||(cells[q]=[])).push(y)};
+  root.traverse(o=>{if(!o.isMesh||!WALK.test(o.material.name||''))return;const P=o.geometry.attributes.position,I=o.geometry.index,M=o.matrixWorld,cnt=I?I.count:P.count;
+    for(let t=0;t<cnt;t+=3){a.fromBufferAttribute(P,I?I.getX(t):t).applyMatrix4(M);b.fromBufferAttribute(P,I?I.getX(t+1):t+1).applyMatrix4(M);d.fromBufferAttribute(P,I?I.getX(t+2):t+2).applyMatrix4(M);
+      n.crossVectors(e1.subVectors(b,a),e2.subVectors(d,a));const L=n.length();if(!L||n.y/L<.75)continue;
+      put(Math.floor(((a.x+b.x+d.x)/3-x0)/c),Math.floor(((a.z+b.z+d.z)/3-z0)/c),(a.y+b.y+d.y)/3); // centroid: covers triangles smaller than a cell
+      const den=(b.z-d.z)*(a.x-d.x)+(d.x-b.x)*(a.z-d.z);if(Math.abs(den)<1e-9)continue;
+      for(let i=Math.ceil((Math.min(a.x,b.x,d.x)-x0)/c-.5),i1=Math.floor((Math.max(a.x,b.x,d.x)-x0)/c-.5);i<=i1;i++)for(let k=Math.ceil((Math.min(a.z,b.z,d.z)-z0)/c-.5),k1=Math.floor((Math.max(a.z,b.z,d.z)-z0)/c-.5);k<=k1;k++){
+        const px=x0+(i+.5)*c,pz=z0+(k+.5)*c,w1=((b.z-d.z)*(px-d.x)+(d.x-b.x)*(pz-d.z))/den,w2=((d.z-a.z)*(px-d.x)+(a.x-d.x)*(pz-d.z))/den,w3=1-w1-w2;
+        if(w1>=-1e-4&&w2>=-1e-4&&w3>=-1e-4)put(i,k,w1*a.y+w2*b.y+w3*d.y)}}});
+  Object.assign(HG,{x0,z0,nx,nz,cells})}
+// height of the deer's centre when standing on the highest surface under it that it can step onto (≤1.8 above its hooves); -1e9 if none
+function houseFloor(p){if(!HG.cells)return -1e9;const i=Math.floor((p.x-HG.x0)/HG.c),k=Math.floor((p.z-HG.z0)/HG.c);if(i<0||k<0||i>=HG.nx||k>=HG.nz)return -1e9;
+  const L=HG.cells[k*HG.nx+i];if(!L)return -1e9;const top=p.y-HOOF+1.8;let h=-1e9;for(const y of L)if(y<=top&&y>h)h=y;return h>-1e9?h+HOOF:-1e9}
+if(T.GLTFLoader)new T.GLTFLoader(mgr).load('assets/house.glb',g=>{const m=g.scene,done=new Set();
+  m.traverse(o=>{if(!o.isMesh)return;const mt=o.material;if(done.has(mt))return;done.add(mt);if(mt.color)mt.color.convertLinearToSRGB();if(mt.emissive)mt.emissive.convertLinearToSRGB()});
+  m.scale.setScalar(HOUSE.sc);m.position.set(...HOUSE.off);scene.add(m);buildGround(m);
+  const y=houseFloor(HOUSE.stand.clone().setY(200));if(y>-1e8)HOUSE.stand.y=y;HOUSE.ready=true;if(S[cur].house&&!flying&&!roam)mothPos.copy(HOUSE.stand)},undefined,()=>{});
+const atHouse=s=>!!(s.house&&HOUSE.ready);
 const sparks=[];for(let i=0;i<50;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:'#fff2cc',opacity:0}));sp.scale.setScalar(1.2);scene.add(sp);sparks.push({sp,b:-9})}
 let sparkI=0;
 
@@ -283,7 +308,7 @@ const anchor=s=>V(s.p[0],s.g.position.y+s.h*(s.low?.05:-.05),s.p[2]);
 function view(s,yo=yawOff,po=pitchOff,t=0){const c=anchor(s),ph=W/Hh<.8,d=(Math.max(s.w,s.h*1.15)*1.05+24)*(ph?1.8:1)*zoom,yaw=s.yaw+yo+(reduce?0:Math.sin(t*.11)*.06)+hx*.04,pt=Math.max(-.3,Math.min(1.05,(s.low?.32:.12)+po+hy*.03));
   const pos=V(Math.sin(yaw)*Math.cos(pt)*d,Math.sin(pt)*d,Math.cos(yaw)*Math.cos(pt)*d).add(c),right=V(Math.cos(yaw),0,-Math.sin(yaw));
   const sh=ph?V(0,-d*.1,0):right.multiplyScalar(W>700?-d*Math.min(.24,(Math.min(410,W*.4)+40)/W*.55):0);return{pos:pos.add(sh),tgt:c.add(sh)}}
-const perch=s=>V(s.p[0]+s.w*.12,s.g.position.y+s.h*.5+(s.low?-6:1.5),s.p[2]+3);
+const perch=s=>atHouse(s)?HOUSE.stand.clone():V(s.p[0]+s.w*.12,s.g.position.y+s.h*.5+(s.low?-6:1.5),s.p[2]+3);
 const camPos=V(0,0,0),camTgt=V(0,0,0),mothPos=V(0,0,0),tmp=V(0,0,0),pv=V(0,0,0);
 function size(){W=cv.clientWidth||innerWidth;Hh=cv.clientHeight||innerHeight;R3.setSize(W,Hh,false);cam.aspect=W/Hh;cam.updateProjectionMatrix()}
 addEventListener('resize',size);if(window.visualViewport)visualViewport.addEventListener('resize',size);size();
@@ -293,7 +318,7 @@ function fly(i){if(flying)return;closeUp=false;if(i===cur&&!roam){show(i);return
   if(reduce){yawOff=pitchOff=0;const v=view(S[i]);camPos.copy(v.pos);camTgt.copy(v.tgt);mothPos.copy(b);show(i);return}
   const D=a.distanceTo(b),side=V(0,0,0).crossVectors(V(0,0,0).subVectors(b,a),V(0,1,0)).normalize().multiplyScalar(D*.11),sg=Math.random()<.5?1:-1;
   const pt=(q,sd,h)=>a.clone().lerp(b,q).add(side.clone().multiplyScalar(sd*sg)).setY(a.y+(b.y-a.y)*q+h);
-  const curve=new T.CatmullRomCurve3([a,pt(.2,.55,5),pt(.45,-.25,9),pt(.7,.45,7),pt(.88,.1,3),b],false,'centripetal');
+  const curve=new T.CatmullRomCurve3([a,pt(.2,.55,5),pt(.45,-.25,9),pt(.7,.45,7),atHouse(S[i])?b.clone().add(V(0,7,18)):pt(.88,.1,3),b],false,'centripetal');
   flying={curve,sg,t0:performance.now(),T:Math.min(7500,Math.max(4200,D*28)),roll:0,p0:camPos.clone(),q0:camTgt.clone(),y0:yawOff,pt0:pitchOff};card.classList.add('away')}
 
 // cinematic shots during a flight: [start, kind] — 0 behind, 1 alongside, 2 ahead looking back, 3 high and wide
@@ -379,23 +404,25 @@ function frame(now){requestAnimationFrame(frame);if(!started)return;const dt=Mat
     r.yaw+=step;r.rate=dt?step/dt:0;r.speed+=((fp?top*Math.max(fwd,Math.abs(jx)*.4):0)-r.speed)*ea(gd?2.4:1.6);r.vy+=(alt*15-r.vy)*ea(3);
     const fw=V(-Math.sin(r.yaw),0,-Math.cos(r.yaw));mothPos.addScaledVector(fw,r.speed*dt);
     // over the cloud sea the deer can sink down and stand on it (eases in near the surface); elsewhere the old floor holds
-    const onC=onCloud(mothPos);if(onC&&r.vy<0)r.vy=Math.max(r.vy,-(mothPos.y-FLOOR)*2.5-1.5);
-    mothPos.y=Math.max(onC?FLOOR:Math.min(-28,mothPos.y),Math.min(85,mothPos.y+r.vy*dt));
-    r.ground=onC&&mothPos.y<=FLOOR+.05&&alt<=0;if(r.ground){if(r.vy<0)r.vy=0;if(!gd)poof=now}
+    // the house island works the same way: land on its grass, paths, floors and roof, and follow the ground down steps while walking
+    const onC=onCloud(mothPos),hf=houseFloor(mothPos),fl=Math.max(onC?FLOOR:-1e9,hf),has=fl>-1e8;if(gd&&alt<=0)r.vy=Math.min(r.vy,-12);
+    if(has&&r.vy<0)r.vy=Math.max(r.vy,-(mothPos.y-fl)*2.5-1.5);
+    mothPos.y=Math.max(has?fl:Math.min(-28,mothPos.y),Math.min(85,mothPos.y+r.vy*dt));
+    r.ground=has&&mothPos.y<=fl+.05&&alt<=0;r.cl=r.ground&&hf<FLOOR+.1;if(r.ground){if(r.vy<0)r.vy=0;if(!gd)poof=now}
     bank+=(-r.rate*.18*(gd?.2:1)-bank)*ea(2);
     if(fp)r.az=r.yaw;else if(r.speed>3&&!orb&&now-(r.lo||0)>1400){let d=r.yaw-r.az;d=Math.atan2(Math.sin(d),Math.cos(d));r.az+=d*ea(.9)}
     const pp=Math.max(-.35+.5*landA,Math.min(1.2,.24+pitchOff-r.vy*.004)),RR=16*zoom;
     camPos.lerp(tmp.set(mothPos.x+Math.sin(r.az)*Math.cos(pp)*RR,mothPos.y+Math.sin(pp)*RR,mothPos.z+Math.cos(r.az)*Math.cos(pp)*RR).addScaledVector(fw,r.speed*.31),ea(fp?5:3.2));
     camTgt.lerp(pv.copy(mothPos).addScaledVector(fw,fp?8:0).add(V(0,2,0)),ea(3.5));
     moth.lookAt(pv.copy(mothPos).add(fw).add(V(0,r.vy*.03,0)));moth.rotateZ(bank*2.4);
-    if(!r.away&&mothPos.distanceTo(r.from)>28)r.away=true;if(r.away)for(let i=0;i<S.length;i++)if(mothPos.distanceTo(S[i].g.position)<13){arrive(i);break}}
+    if(!r.away&&mothPos.distanceTo(r.from)>28)r.away=true;if(r.away&&!r.ground)for(let i=0;i<S.length;i++)if(mothPos.distanceTo(S[i].g.position)<13){arrive(i);break}}
   else{bank*=Math.exp(-dt*3);const v=view(s,yawOff,pitchOff,t),a=reduce?1:1-Math.exp(-dt*(now<introEnd?.9:2.6));
     // on load: frame the deer up close (same viewing angle, much nearer) until the visitor opens a panel or flies
     if(closeUp){const pc0=mothPos.clone(),cd=v.pos.clone().sub(v.tgt).setY(0).normalize();v.pos.copy(pc0).addScaledVector(cd,(W/Hh<.8?17:11)*zoom).add(V(0,1.2,0));v.tgt.copy(pc0).add(V(0,1,0))}
     camPos.lerp(v.pos,a);camTgt.lerp(v.tgt,a);
-    const pc=perch(s);pc.x+=Math.sin(t*.7)*2;pc.y+=Math.sin(t*1.1)*1;pc.z+=Math.cos(t*.7)*2;
-    mothPos.lerp(pc,1-Math.exp(-dt*3));aim.position.copy(mothPos);aim.lookAt(camPos.x,mothPos.y+(camPos.y-mothPos.y)*(closeUp?1:.3),camPos.z);moth.quaternion.slerp(aim.quaternion,1-Math.exp(-dt*2.5))}
-  const gnd=!!(roam&&roam.ground),rs=roam?roam.speed:0,rn=landA*Math.min(1,Math.max(0,(rs-8)/6));landA+=((gnd?1:0)-landA)*(1-Math.exp(-dt*(gnd?7:4)));updCush(now,roam?roam.yaw:0);
+    const pc=perch(s),home=atHouse(s);if(!home){pc.x+=Math.sin(t*.7)*2;pc.y+=Math.sin(t*1.1)*1;pc.z+=Math.cos(t*.7)*2}
+    mothPos.lerp(pc,1-Math.exp(-dt*3));aim.position.copy(mothPos);aim.lookAt(camPos.x,home?mothPos.y:mothPos.y+(camPos.y-mothPos.y)*(closeUp?1:.3),camPos.z);moth.quaternion.slerp(aim.quaternion,1-Math.exp(-dt*2.5))}
+  const gnd=!!(roam&&roam.ground)||(!roam&&!flying&&atHouse(S[cur])&&mothPos.distanceTo(HOUSE.stand)<1.5),rs=roam?roam.speed:0,rn=landA*Math.min(1,Math.max(0,(rs-8)/6));landA+=((gnd?1:0)-landA)*(1-Math.exp(-dt*(gnd?7:4)));updCush(now,roam?roam.yaw:0,!!(roam&&roam.ground&&roam.cl));
   moth.position.copy(mothPos).y+=flying?Math.sin(now/260)*.25:0;const moving=flying||(roam&&roam.speed>3);moth.userData.gl.material.opacity=deerParts?(moving?0:.14):(moving?.5:1);const fl=moving?Math.sin(now/38)*.85:Math.sin(now/170)*.55+.15;wings.forEach(([w,sg])=>w.rotation.z=sg*fl);if(deerParts){let eff=.72,dive=0;const burst=Math.sqrt(Math.max(0,Math.sin(now*.00224)));
     if(flying){const u=Math.max(0,Math.min(1,(now-flying.t0)/flying.T));eff=u<.22?1:u>.8?.85:burst*.8}
     else if(roam){const mg=roam.drive,tg=mg>.12?26*mg:0,acc=Math.max(0,tg-roam.speed)/26,climb=Math.max(0,roam.vy)/15;dive=Math.max(0,-roam.vy)/15;
